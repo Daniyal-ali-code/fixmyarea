@@ -4,6 +4,7 @@ import { query } from "@/lib/db";
 import { getUserFromRequest } from "@/lib/auth";
 import { parseIdParam } from "@/lib/http";
 import { deleteFromBucket, uploadToBucket } from "@/lib/storage";
+import { checkRateLimit } from "@/lib/rate-limit";
 import {
   ALLOWED_IMAGE_TYPES,
   MAX_IMAGE_BYTES,
@@ -11,14 +12,70 @@ import {
 } from "@/lib/upload";
 
 const MAX_FILES_PER_REQUEST = 3;
+const MAX_REQUEST_BYTES = MAX_FILES_PER_REQUEST * MAX_IMAGE_BYTES + 256 * 1024;
+
+async function readFormDataWithinLimit(request) {
+  const declaredLength = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_REQUEST_BYTES) {
+    return { error: "Upload request is too large" };
+  }
+
+  if (!request.body) return { error: "Missing request body" };
+
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_REQUEST_BYTES) {
+        await reader.cancel();
+        return { error: "Upload request is too large" };
+      }
+      chunks.push(Buffer.from(value));
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const boundedRequest = new Request(request.url, {
+    method: request.method,
+    headers: request.headers,
+    body: Buffer.concat(chunks, total),
+  });
+
+  try {
+    return { formData: await boundedRequest.formData() };
+  } catch {
+    return { error: "Invalid multipart form data" };
+  }
+}
 
 export async function POST(request, { params }) {
-  const savedPaths = []; // Storage object paths, for rollback
-  const savedRows = []; // report_images ids inserted, for rollback
+  const savedPaths = [];
+  const savedRows = [];
+
   try {
     const user = await getUserFromRequest(request);
     if (!user) {
       return NextResponse.json({ error: "No token provided" }, { status: 401 });
+    }
+
+    const limited = checkRateLimit(`report-image-upload:${user.id}`, {
+      limit: 10,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (limited) {
+      return NextResponse.json(
+        { error: "Too many image uploads. Please try again later." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(limited.retryAfterSeconds) },
+        }
+      );
     }
 
     const { id } = await params;
@@ -27,7 +84,6 @@ export async function POST(request, { params }) {
       return NextResponse.json({ error: "Invalid report id" }, { status: 400 });
     }
 
-    // Verify report exists and user owns it (or is admin)
     const reportCheck = await query(
       "SELECT id, user_id FROM reports WHERE id = $1",
       [reportId]
@@ -37,19 +93,23 @@ export async function POST(request, { params }) {
       return NextResponse.json({ error: "Report not found" }, { status: 404 });
     }
 
-    if (
-      reportCheck.rows[0].user_id !== user.id &&
-      user.role !== "admin"
-    ) {
+    if (reportCheck.rows[0].user_id !== user.id && user.role !== "admin") {
       return NextResponse.json(
         { error: "You can only add images to your own reports" },
         { status: 403 }
       );
     }
 
-    // Parse form-data
-    const formData = await request.formData();
-    const files = formData.getAll("images").filter((f) => f instanceof File);
+    const parsed = await readFormDataWithinLimit(request);
+    if (parsed.error) {
+      return NextResponse.json({ error: parsed.error }, { status: 413 });
+    }
+
+    const entries = parsed.formData.getAll("images");
+    if (entries.some((entry) => !(entry instanceof File))) {
+      return NextResponse.json({ error: "Every images entry must be a file" }, { status: 400 });
+    }
+    const files = entries;
 
     if (files.length === 0) {
       return NextResponse.json({ error: "No files provided" }, { status: 400 });
@@ -62,8 +122,6 @@ export async function POST(request, { params }) {
       );
     }
 
-    // Validate ALL files (type, size, magic bytes) BEFORE uploading any,
-    // so a failure cannot leave earlier files half-applied.
     const buffers = [];
     for (const file of files) {
       if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
@@ -72,13 +130,17 @@ export async function POST(request, { params }) {
           { status: 400 }
         );
       }
-      if (file.size > MAX_IMAGE_BYTES) {
+      if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) {
         return NextResponse.json(
-          { error: `File too large: ${file.name}. Max 5 MB.` },
+          { error: `Invalid file size: ${file.name}. Each image must be between 1 byte and 5 MB.` },
           { status: 400 }
         );
       }
+
       const buffer = Buffer.from(await file.arrayBuffer());
+      if (buffer.length !== file.size) {
+        return NextResponse.json({ error: "File size validation failed" }, { status: 400 });
+      }
       const ext = extensionForImage(buffer, file.type);
       if (!ext) {
         return NextResponse.json(
@@ -90,7 +152,6 @@ export async function POST(request, { params }) {
     }
 
     const savedImages = [];
-
     for (const { buffer, ext, type } of buffers) {
       const storagePath = `reports/${reportId}-${randomUUID()}${ext}`;
       const url = await uploadToBucket(storagePath, buffer, type);
@@ -103,14 +164,11 @@ export async function POST(request, { params }) {
         [reportId, url]
       );
       savedRows.push(rows[0].id);
-
       savedImages.push(rows[0]);
     }
 
     return NextResponse.json({ images: savedImages }, { status: 201 });
   } catch (err) {
-    // Roll back anything already uploaded: delete the Storage objects
-    // and the rows.
     for (const storagePath of savedPaths) {
       await deleteFromBucket(storagePath);
     }
