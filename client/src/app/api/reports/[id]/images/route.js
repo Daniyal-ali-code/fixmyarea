@@ -17,10 +17,10 @@ const MAX_REQUEST_BYTES = MAX_FILES_PER_REQUEST * MAX_IMAGE_BYTES + 256 * 1024;
 async function readFormDataWithinLimit(request) {
   const declaredLength = Number(request.headers.get("content-length"));
   if (Number.isFinite(declaredLength) && declaredLength > MAX_REQUEST_BYTES) {
-    return { error: "Upload request is too large" };
+    return { error: "Upload request is too large", status: 413 };
   }
 
-  if (!request.body) return { error: "Missing request body" };
+  if (!request.body) return { error: "Missing request body", status: 400 };
 
   const reader = request.body.getReader();
   const chunks = [];
@@ -33,7 +33,7 @@ async function readFormDataWithinLimit(request) {
       total += value.byteLength;
       if (total > MAX_REQUEST_BYTES) {
         await reader.cancel();
-        return { error: "Upload request is too large" };
+        return { error: "Upload request is too large", status: 413 };
       }
       chunks.push(Buffer.from(value));
     }
@@ -50,7 +50,7 @@ async function readFormDataWithinLimit(request) {
   try {
     return { formData: await boundedRequest.formData() };
   } catch {
-    return { error: "Invalid multipart form data" };
+    return { error: "Invalid multipart form data", status: 400 };
   }
 }
 
@@ -102,7 +102,7 @@ export async function POST(request, { params }) {
 
     const parsed = await readFormDataWithinLimit(request);
     if (parsed.error) {
-      return NextResponse.json({ error: parsed.error }, { status: 413 });
+      return NextResponse.json({ error: parsed.error }, { status: parsed.status });
     }
 
     const entries = parsed.formData.getAll("images");
