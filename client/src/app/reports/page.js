@@ -297,7 +297,7 @@ export default async function ReportsPage({ searchParams }) {
               />
               <button
                 type="submit"
-                className="btn-glow absolute right-1.5 top-1/2 min-h-10 -translate-y-1/2 rounded-full px-5 py-2 text-sm font-semibold"
+                className="btn-glow absolute right-1.5 top-1/2 min-h-11 -translate-y-1/2 rounded-full px-5 py-2 text-sm font-semibold"
               >
                 Search
               </button>
@@ -351,7 +351,7 @@ export default async function ReportsPage({ searchParams }) {
               {q && (
                 <Link
                   href={buildUrl({ ...filters, q: "", page: 1 })}
-                  className="glass inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-slate-700 dark:text-slate-200 transition active:scale-95"
+                  className="glass inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-slate-700 dark:text-slate-200 transition active:scale-95"
                   aria-label={`Clear search ${q}`}
                 >
                   “{q}” <XIcon className="w-3.5 h-3.5" />
@@ -360,7 +360,7 @@ export default async function ReportsPage({ searchParams }) {
               {status && (
                 <Link
                   href={buildUrl({ ...filters, status: "", page: 1 })}
-                  className="glass inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-slate-700 dark:text-slate-200 transition active:scale-95"
+                  className="glass inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-slate-700 dark:text-slate-200 transition active:scale-95"
                   aria-label="Clear status filter"
                 >
                   {STATUS_OPTIONS.find((o) => o.value === status)?.label}{" "}
@@ -370,7 +370,7 @@ export default async function ReportsPage({ searchParams }) {
               {category_id && (
                 <Link
                   href={buildUrl({ ...filters, category_id: "", page: 1 })}
-                  className="glass inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-slate-700 dark:text-slate-200 transition active:scale-95"
+                  className="glass inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-slate-700 dark:text-slate-200 transition active:scale-95"
                   aria-label="Clear category filter"
                 >
                   {categoryOptions.find((o) => o.value === category_id)?.label}{" "}
