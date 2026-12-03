@@ -1,25 +1,36 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import Modal from "@/components/Modal";
+import { Reveal, Counter } from "@/components/Motion";
+import { withGsap } from "@/lib/motion";
 import {
   Alert,
   Button,
   LoadingNote,
   StatusBadge,
   CameraIcon,
+  CheckIcon,
+  XIcon,
+  HeartIcon,
+  PinIcon,
   textareaClass,
+  labelClass,
+  helperClass,
+  btnPrimary,
   btnDangerSm,
-  textLinkClass,
+  btnGhost,
   chipActive,
   chipInactive,
+  eyebrowClass,
 } from "@/components/ui";
 import { STATUS_LABELS } from "@/lib/status";
 
 const STATUS_OPTIONS = ["reported", "under_review", "in_progress", "resolved"];
+const ACTION_STATUSES = ["reported", "under_review", "in_progress"];
 
 const SORT_COLUMNS = [
   { key: "id", label: "ID", get: (r) => r.id },
@@ -33,12 +44,34 @@ const SORT_COLUMNS = [
   { key: "status", label: "Status", get: (r) => STATUS_OPTIONS.indexOf(r.status) },
 ];
 
+const SEVERITY_COLORS = ["#38bdf8", "#34d399", "#fbbf24", "#fb923c", "#f43f5e"];
+
+function timeAgo(dateStr) {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days}d ago`;
+  return new Date(dateStr).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+function ageLabel(dateStr) {
+  const days = Math.floor((Date.now() - new Date(dateStr).getTime()) / 86400000);
+  if (days <= 0) return "today";
+  if (days === 1) return "1 day old";
+  return `${days} days old`;
+}
+
 export default function AdminPage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
 
   const [reports, setReports] = useState([]);
-  const [stats, setStats] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
+  const [analyticsError, setAnalyticsError] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState(null);
@@ -64,13 +97,14 @@ export default function AdminPage() {
     }
   }, [user, authLoading, router]);
 
-  async function refreshStats() {
+  async function refreshAnalytics() {
     try {
-      const res = await fetch("/api/stats", { credentials: "include" });
+      const res = await fetch("/api/admin/analytics", { credentials: "include" });
       if (!res.ok) return;
-      setStats(await res.json());
+      setAnalytics(await res.json());
+      setAnalyticsError("");
     } catch (err) {
-      console.error("Failed to refresh stats:", err);
+      console.error("Failed to refresh analytics:", err);
     }
   }
 
@@ -84,21 +118,22 @@ export default function AdminPage() {
       try {
         const [r1, r2] = await Promise.all([
           fetch("/api/admin/reports", { credentials: "include" }),
-          fetch("/api/stats", { credentials: "include" }),
+          fetch("/api/admin/analytics", { credentials: "include" }),
         ]);
 
         if (!r1.ok) {
           const body = await r1.json().catch(() => ({}));
           throw new Error(body.error || "Failed to load reports");
         }
-        if (!r2.ok) throw new Error("Failed to load stats");
 
         const reportsData = await r1.json();
-        const statsData = await r2.json();
+        if (!cancelled) setReports(reportsData.reports || []);
 
-        if (!cancelled) {
-          setReports(reportsData.reports || []);
-          setStats(statsData);
+        if (!r2.ok) {
+          if (!cancelled) setAnalyticsError("Analytics could not be loaded.");
+        } else {
+          const analyticsData = await r2.json();
+          if (!cancelled) setAnalytics(analyticsData);
         }
       } catch (err) {
         if (!cancelled) setError(err.message);
@@ -145,7 +180,7 @@ export default function AdminPage() {
       setReports((prev) =>
         prev.map((r) => (r.id === id ? { ...r, status: data.new_status } : r))
       );
-      refreshStats();
+      refreshAnalytics();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -235,7 +270,7 @@ export default function AdminPage() {
           r.id === resolveTarget.id ? { ...r, ...data.report } : r
         )
       );
-      refreshStats();
+      refreshAnalytics();
       closeResolveModal();
     } catch (err) {
       setResolutionError(err.message);
@@ -257,7 +292,7 @@ export default function AdminPage() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Delete failed");
       setReports((prev) => prev.filter((r) => r.id !== id));
-      refreshStats();
+      refreshAnalytics();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -302,7 +337,7 @@ export default function AdminPage() {
 
   if (authLoading) {
     return (
-      <main className="min-h-screen bg-[var(--background)]">
+      <main>
         <div className="max-w-6xl mx-auto px-4">
           <LoadingNote>Loading…</LoadingNote>
         </div>
@@ -312,64 +347,205 @@ export default function AdminPage() {
 
   if (!user || user.role !== "admin") return null;
 
+  const summary = analytics?.summary;
+
   return (
-    <main className="min-h-screen bg-[var(--background)] hero-pattern">
-      {/* Admin keeps max-w-7xl deliberately — the 10-column table
-          needs the width; every other page is max-w-6xl. */}
-      <div className="max-w-7xl mx-auto px-4 py-12">
-        <div className="flex items-baseline justify-between mb-8 pb-2 border-b-2 border-[var(--accent)]">
-          <div>
-            <h1 className="text-4xl font-bold text-[var(--foreground)]">
-              Admin Dashboard
-            </h1>
-            <p className="text-sm text-[var(--foreground-muted)] mt-1">
-              {user.name} · {user.email}
-            </p>
+    <main>
+      {/* Admin keeps max-w-7xl deliberately — the analytics grid and
+          report cards use the width; every other page is max-w-6xl. */}
+      <div className="max-w-7xl mx-auto px-4 pt-10 pb-6 md:pt-14">
+        <Reveal>
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+            <div>
+              <p className={eyebrowClass}>
+                <span className="h-px w-6 bg-orange-500/60" aria-hidden="true" />
+                Admin Console
+              </p>
+              <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.05] mt-2">
+                City pulse
+              </h1>
+              <p className="text-slate-600 dark:text-slate-300 mt-2">
+                {user.name} · {user.email}
+              </p>
+            </div>
+            <Link href="/" className={btnGhost}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4" aria-hidden="true">
+                <path d="m12 19-7-7 7-7" />
+                <path d="M19 12H5" />
+              </svg>
+              Home
+            </Link>
           </div>
-          <Link
-            href="/"
-            className={textLinkClass}
-          >
-            ← Home
-          </Link>
-        </div>
+        </Reveal>
 
         {error && <Alert className="mb-6">{error}</Alert>}
+        {analyticsError && <Alert className="mb-6">{analyticsError}</Alert>}
 
-        {loading && !stats && <LoadingNote>Loading dashboard…</LoadingNote>}
+        {loading && !analytics && <LoadingNote>Loading dashboard…</LoadingNote>}
 
-        {stats && (
+        {/* ---------- Analytics ---------- */}
+        {summary && (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-              <StatCard label="Total Reports" value={stats.totals.total_reports} />
-              <StatCard label="Resolved" value={stats.totals.resolved_reports} />
-              <StatCard label="Resolution Rate" value={`${stats.totals.resolution_rate}%`} />
-              <StatCard label="Pending" value={stats.totals.total_reports - stats.totals.resolved_reports} />
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 mb-6">
+              <StatCard label="Total Reports" value={summary.total} delay={0} />
+              <StatCard label="Pending" value={summary.pending} delay={60} />
+              <StatCard
+                label="Resolution Rate"
+                value={summary.resolution_rate}
+                suffix="%"
+                decimal
+                delay={120}
+              />
+              <StatCard
+                label="Avg. Resolution"
+                value={summary.avg_resolution_hours}
+                suffix="h"
+                decimal
+                delay={180}
+              />
+              <StatCard
+                label="New (7 days)"
+                value={summary.last_7_days}
+                delay={240}
+              />
             </div>
 
-            {stats.by_category?.length > 0 && (
-              <div className="mb-8 bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5">
-                <h2 className="text-xl font-bold text-[var(--foreground)] mb-3">
-                  Reports by Category
-                </h2>
-                <div className="flex flex-wrap gap-2">
-                  {stats.by_category.map((c) => (
-                    <span
-                      key={c.id}
-                      className="font-sans text-xs uppercase tracking-wider bg-[var(--surface)] border border-[var(--border)] rounded-lg px-3 py-1 text-[var(--foreground)]"
-                    >
-                      {c.name}: <strong>{c.count}</strong>
-                    </span>
-                  ))}
+            <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
+              <Reveal className="xl:col-span-2">
+                <div className="glass-card p-5 md:p-6 h-full">
+                  <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
+                    <h2 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+                      Last 14 days
+                    </h2>
+                    <div className="flex items-center gap-4 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                      <span className="flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-full bg-sky-500" aria-hidden="true" />
+                        Created
+                      </span>
+                      <span className="flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                        Resolved
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
+                    Reports filed vs reports resolved each day.
+                  </p>
+                  <TrendChart trend={analytics.trend_14_days || []} />
                 </div>
-              </div>
-            )}
+              </Reveal>
+
+              <Reveal delay={100}>
+                <div className="glass-card p-5 md:p-6 h-full">
+                  <h2 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white mb-1">
+                    Severity mix
+                  </h2>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 mb-5">
+                    How serious the reported issues are.
+                  </p>
+                  <SeverityBars bySeverity={analytics.by_severity || []} />
+                </div>
+              </Reveal>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-10">
+              <Reveal>
+                <div className="glass-card p-5 md:p-6 h-full">
+                  <h2 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white mb-1">
+                    Category performance
+                  </h2>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 mb-5">
+                    Resolved out of total, per category.
+                  </p>
+                  <CategoryBars byCategory={analytics.by_category || []} />
+                </div>
+              </Reveal>
+
+              <Reveal delay={80}>
+                <div className="glass-card p-5 md:p-6 h-full">
+                  <h2 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white mb-1">
+                    Oldest pending
+                  </h2>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
+                    Waiting the longest for a fix.
+                  </p>
+                  {(analytics.oldest_pending || []).length === 0 ? (
+                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                      Nothing pending — the city is clear.
+                    </p>
+                  ) : (
+                    <ul className="flex flex-col gap-2">
+                      {analytics.oldest_pending.map((r) => (
+                        <li key={r.id}>
+                          <Link
+                            href={`/reports/${r.id}`}
+                            className="flex items-center gap-3 rounded-2xl px-3 py-2.5 min-h-11 transition hover:bg-white/60 dark:hover:bg-white/10"
+                          >
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-sm font-semibold text-slate-900 dark:text-white truncate">
+                                {r.title}
+                              </span>
+                              <span className="block text-xs text-slate-500 dark:text-slate-400">
+                                {r.category_name} · {ageLabel(r.created_at)}
+                              </span>
+                            </span>
+                            <StatusBadge status={r.status} />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </Reveal>
+
+              <Reveal delay={160}>
+                <div className="glass-card p-5 md:p-6 h-full">
+                  <h2 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white mb-1">
+                    Top reporters
+                  </h2>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
+                    Citizens keeping the city honest.
+                  </p>
+                  {(analytics.top_reporters || []).length === 0 ? (
+                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                      No reports yet.
+                    </p>
+                  ) : (
+                    <ul className="flex flex-col gap-2">
+                      {analytics.top_reporters.map((t, i) => (
+                        <li
+                          key={`${t.name}-${i}`}
+                          className="flex items-center gap-3 rounded-2xl px-3 py-2.5 min-h-11"
+                        >
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-teal-400 text-xs font-bold text-white">
+                            {(t.name || "A").slice(0, 1).toUpperCase()}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900 dark:text-white">
+                            {t.name}
+                          </span>
+                          <span className="rounded-full bg-orange-500/15 px-2.5 py-1 text-xs font-bold text-orange-600 dark:text-orange-400">
+                            {t.reports}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </Reveal>
+            </div>
           </>
         )}
 
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <span className="font-sans text-xs uppercase tracking-wider text-[var(--foreground-muted)]">
-            Sort by:
+        {/* ---------- Report management ---------- */}
+        <Reveal>
+          <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white mb-4">
+            Manage reports
+          </h2>
+        </Reveal>
+
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400 mr-1">
+            Sort by
           </span>
           {SORT_COLUMNS.map((col) => {
             const idx = sortStack.findIndex((s) => s.key === col.key);
@@ -379,13 +555,16 @@ export default function AdminPage() {
               <button
                 key={col.key}
                 onClick={(e) => handleSort(col.key, e.shiftKey)}
-                className={active ? chipActive : chipInactive}
+                className={`${active ? chipActive : chipInactive} min-h-11`}
                 title="Click to sort · Shift+click to add as secondary sort"
+                aria-pressed={active}
               >
                 {col.label}
                 {active && (
-                  <span className="ml-1">
-                    {sortEntry.dir === "asc" ? "↑" : "↓"}
+                  <span className="ml-0.5 flex items-center" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" className={`w-3 h-3 ${sortEntry.dir === "asc" ? "" : "rotate-180"}`}>
+                      <path d="m18 15-6-6-6 6" />
+                    </svg>
                     {sortStack.length > 1 && (
                       <sup className="ml-0.5 text-[10px]">{idx + 1}</sup>
                     )}
@@ -397,137 +576,75 @@ export default function AdminPage() {
           {sortStack.length > 1 && (
             <button
               onClick={() => setSortStack([{ key: "created_at", dir: "desc" }])}
-              className="ml-2 text-xs text-[var(--foreground-muted)] hover:text-[var(--accent)] dark:hover:text-[var(--foreground-muted)] underline underline-offset-2"
+              className="ml-1 min-h-11 px-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-orange-600 dark:hover:text-orange-400 underline underline-offset-4 transition"
             >
               reset
             </button>
           )}
         </div>
-        <p className="mb-4 text-xs text-[var(--foreground-muted)]">
+        <p className="mb-5 text-[13px] text-slate-500 dark:text-slate-400">
           Click to sort by one column. Shift+click another column to add a secondary sort. Click the same column again to flip direction.
         </p>
 
-        <div className="bg-[var(--surface)] border border-[var(--border)] rounded-lg overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-[var(--border)] bg-[var(--background)]">
-                  <Th>ID</Th>
-                  <Th>Title</Th>
-                  <Th>Category</Th>
-                  <Th>Address</Th>
-                  <Th>Reporter</Th>
-                  <Th>Sev</Th>
-                  <Th>Support</Th>
-                  <Th>Priority</Th>
-                  <Th>Status</Th>
-                  <Th>Actions</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {sortedReports.length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={10}
-                      className="p-12 text-center text-[var(--foreground-muted)]"
-                    >
-                      No reports yet.
-                    </td>
-                  </tr>
-                )}
-                {sortedReports.map((r) => (
-                  <tr
-                    key={r.id}
-                    className="border-b border-[var(--border)] hover:bg-white/50 dark:hover:bg-[var(--background)]/50"
-                  >
-                    <Td>#{r.id}</Td>
-                    <Td>
-                      <Link
-                        href={`/reports/${r.id}`}
-                        className="font-semibold text-[var(--foreground)] hover:text-[var(--accent)] dark:hover:text-[var(--foreground-muted)]"
-                      >
-                        {r.title}
-                      </Link>
-                    </Td>
-                    <Td>{r.category_name}</Td>
-                    <Td>
-                      <span className="text-xs text-[var(--foreground-muted)]">
-                        {r.address || "—"}
-                      </span>
-                    </Td>
-                    <Td>{r.reporter_name}</Td>
-                    <Td>{r.severity}/5</Td>
-                    <Td>{r.support_count}</Td>
-                    <Td>{Number(r.priority_score).toFixed(1)}</Td>
-                    <Td>
-                      <StatusBadge status={r.status} />
-                    </Td>
-                    <Td>
-                      <div className="flex items-center gap-2">
-                        <select
-                          value={r.status}
-                          onChange={(e) => changeStatus(r.id, e.target.value)}
-                          disabled={busyId === r.id}
-                          aria-label={`Change status of report ${r.id}: ${r.title}`}
-                          className="text-xs bg-[var(--background)] border border-[var(--border)] rounded-lg px-2 py-2 min-h-11 text-[var(--foreground)] disabled:opacity-50"
-                        >
-                          {STATUS_OPTIONS.map((s) => (
-                            <option key={s} value={s}>
-                              {STATUS_LABELS[s]}
-                            </option>
-                          ))}
-                        </select>
-                        <button
-                          onClick={() => deleteReport(r.id, r.title)}
-                          disabled={busyId === r.id}
-                          className={btnDangerSm}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </Td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        {sortedReports.length === 0 && !loading ? (
+          <div className="glass-card p-12 text-center">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full glass text-orange-500">
+              <PinIcon className="w-7 h-7" />
+            </div>
+            <p className="text-slate-600 dark:text-slate-300 font-medium">
+              No reports yet.
+            </p>
           </div>
-        </div>
+        ) : (
+          <div className="flex flex-col gap-4">
+            {sortedReports.map((r) => (
+              <ReportRow
+                key={r.id}
+                report={r}
+                busy={busyId === r.id}
+                onStatus={changeStatus}
+                onDelete={deleteReport}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       {resolveTarget && (
         <Modal onClose={closeResolveModal} label="Mark as Resolved">
-            <div className="flex items-start justify-between mb-4 pb-2 border-b-2 border-[var(--accent)]">
-              <div>
-                <h2 className="text-2xl font-bold text-[var(--foreground)]">
+            <div className="flex items-start justify-between gap-4 mb-4">
+              <div className="min-w-0">
+                <p className={eyebrowClass}>Resolve Report</p>
+                <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-1.5">
                   Mark as Resolved
                 </h2>
-                <p className="text-sm text-[var(--foreground-muted)] mt-1">
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 truncate">
                   {resolveTarget.title}
                 </p>
               </div>
               <button
                 onClick={closeResolveModal}
-                className="h-11 w-11 -mr-2 -mt-1 flex items-center justify-center flex-shrink-0 text-[var(--foreground-muted)] hover:text-[var(--foreground)] dark:hover:text-[var(--foreground)] text-2xl leading-none transition active:scale-95"
+                className="h-11 w-11 -mr-2 -mt-1 flex items-center justify-center shrink-0 rounded-full text-slate-500 dark:text-slate-400 hover:bg-white/60 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white transition active:scale-95"
                 aria-label="Close"
               >
-                ×
+                <XIcon className="w-5 h-5" />
               </button>
             </div>
 
-            <p className="text-sm text-[var(--foreground)] mb-4">
+            <p className="text-sm text-slate-600 dark:text-slate-300 mb-5 leading-relaxed">
               Upload a photo showing the fixed issue and write a short note. This proof will be visible to the community.
             </p>
 
             {resolutionError && <Alert className="mb-4">{resolutionError}</Alert>}
 
-            <form onSubmit={submitResolution} className="space-y-4">
+            <form onSubmit={submitResolution} className="space-y-5">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--foreground)] mb-2">
+                <label className={labelClass}>
                   Proof Photo *
                 </label>
 
                 {resolutionImagePreview ? (
-                  <div className="relative aspect-video bg-[var(--surface-muted)] border border-[var(--border)] rounded-lg overflow-hidden">
+                  <div className="relative aspect-video glass rounded-3xl overflow-hidden">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={resolutionImagePreview}
@@ -544,15 +661,15 @@ export default function AdminPage() {
                         setResolutionImage(null);
                         setResolutionImagePreview(null);
                       }}
-                      className="absolute top-2 right-2 h-8 w-8 flex items-center justify-center bg-[var(--background)]/80 text-white text-sm rounded-full hover:bg-red-600 transition active:scale-95"
+                      className="absolute top-2.5 right-2.5 h-11 w-11 flex items-center justify-center bg-slate-950/60 backdrop-blur-md text-white rounded-full hover:bg-red-500/80 transition active:scale-95"
                       aria-label="Remove photo"
                     >
-                      ×
+                      <XIcon className="w-4 h-4" />
                     </button>
                   </div>
                 ) : (
-                  <label className="flex items-center justify-center gap-2 px-4 py-6 text-center text-xs font-semibold uppercase tracking-wider bg-[var(--surface-muted)] border-2 border-dashed border-[var(--border)] rounded-lg hover:border-[var(--accent)] dark:hover:border-[var(--accent)] transition cursor-pointer">
-                    <CameraIcon className="w-4 h-4" /> Click to upload proof photo
+                  <label className="flex min-h-24 items-center justify-center gap-2 px-4 py-6 text-center text-sm font-semibold text-slate-700 dark:text-slate-200 glass rounded-3xl border-dashed hover:bg-white/60 dark:hover:bg-white/10 transition cursor-pointer">
+                    <CameraIcon className="w-5 h-5 text-orange-500" /> Click to upload proof photo
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
@@ -561,16 +678,13 @@ export default function AdminPage() {
                     />
                   </label>
                 )}
-                <p className="text-xs text-[var(--foreground-muted)] mt-1">
+                <p className={helperClass}>
                   JPEG, PNG, or WEBP · max 5 MB
                 </p>
               </div>
 
               <div>
-                <label
-                  htmlFor="resolutionNote"
-                  className="block text-xs font-semibold uppercase tracking-wider text-[var(--foreground)] mb-2"
-                >
+                <label htmlFor="resolutionNote" className={labelClass}>
                   What was fixed? *
                 </label>
                 <textarea
@@ -582,12 +696,12 @@ export default function AdminPage() {
                   className={textareaClass}
                   placeholder="e.g. Pothole filled and asphalt leveled by the municipal team."
                 />
-                <p className="text-xs text-[var(--foreground-muted)] mt-1">
+                <p className={helperClass}>
                   {resolutionNote.length}/500 characters
                 </p>
               </div>
 
-              <div className="flex gap-3 pt-2">
+              <div className="flex gap-3 pt-1">
                 <Button
                   type="button"
                   variant="secondary"
@@ -602,7 +716,14 @@ export default function AdminPage() {
                   disabled={resolutionSubmitting}
                   className="flex-1"
                 >
-                  {resolutionSubmitting ? "Marking…" : "Mark Resolved"}
+                  {resolutionSubmitting ? (
+                    <>
+                      <span className="h-4 w-4 rounded-full border-2 border-white/40 border-t-white animate-spin" aria-hidden="true" />
+                      Marking…
+                    </>
+                  ) : (
+                    "Mark Resolved"
+                  )}
                 </Button>
               </div>
             </form>
@@ -612,31 +733,401 @@ export default function AdminPage() {
   );
 }
 
-function StatCard({ label, value }) {
+function StatCard({ label, value, suffix = "", decimal = false, delay }) {
   return (
-    <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5">
-      <p className="font-sans text-xs uppercase tracking-wider text-[var(--foreground-muted)] mb-1">
-        {label}
-      </p>
-      <p className="text-3xl font-bold text-[var(--foreground)]">
-        {value}
-      </p>
+    <Reveal delay={delay}>
+      <div className="glass-card glass-card-hover p-5 h-full">
+        <p className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">
+          {decimal ? (
+            <>
+              {Number(value).toLocaleString(undefined, {
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1,
+              })}
+              {suffix}
+            </>
+          ) : (
+            <Counter value={value} suffix={suffix} />
+          )}
+        </p>
+        <p className="text-[13px] font-semibold text-slate-500 dark:text-slate-400 mt-2">
+          {label}
+        </p>
+      </div>
+    </Reveal>
+  );
+}
+
+function SeverityDots({ severity }) {
+  return (
+    <span className="flex items-center gap-1" aria-label={`Severity ${severity} of 5`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <span
+          key={n}
+          className={`h-1.5 rounded-full ${
+            n <= severity
+              ? "w-3.5 bg-orange-500"
+              : "w-1.5 bg-slate-300/70 dark:bg-white/20"
+          }`}
+        />
+      ))}
+    </span>
+  );
+}
+
+function ReportRow({ report: r, busy, onStatus, onDelete }) {
+  return (
+    <article className="glass-card glass-card-hover p-5">
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2 mb-1.5">
+            <span className="rounded-full bg-slate-900/5 dark:bg-white/10 px-2 py-0.5 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+              #{r.id}
+            </span>
+            <StatusBadge status={r.status} />
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              {timeAgo(r.created_at)}
+            </span>
+          </div>
+          <h3 className="text-lg font-bold tracking-tight leading-snug">
+            <Link
+              href={`/reports/${r.id}`}
+              className="text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 transition"
+            >
+              {r.title}
+            </Link>
+          </h3>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-slate-600 dark:text-slate-300">
+            <span className="font-semibold">{r.category_name}</span>
+            <span>by {r.reporter_name}</span>
+            {r.address && (
+              <span className="flex items-center gap-1 min-w-0">
+                <PinIcon className="w-3.5 h-3.5 shrink-0 text-orange-500" />
+                <span className="truncate max-w-56">{r.address}</span>
+              </span>
+            )}
+            <SeverityDots severity={r.severity} />
+            <span className="flex items-center gap-1 font-semibold">
+              <HeartIcon className="w-4 h-4 text-rose-500" filled={r.support_count > 0} />
+              {r.support_count ?? 0}
+            </span>
+            <span>
+              Priority{" "}
+              <span className="font-bold text-slate-900 dark:text-white">
+                {Number(r.priority_score).toFixed(1)}
+              </span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-4 pt-4 border-t border-white/40 dark:border-white/10 flex flex-wrap items-center gap-2">
+        {ACTION_STATUSES.map((s) => {
+          const active = r.status === s;
+          return (
+            <button
+              key={s}
+              onClick={() => onStatus(r.id, s)}
+              disabled={busy || active}
+              aria-pressed={active}
+              aria-label={`Set status of report ${r.id} to ${STATUS_LABELS[s]}`}
+              className={`${active ? chipActive : chipInactive} min-h-11 disabled:cursor-default disabled:opacity-60`}
+            >
+              {STATUS_LABELS[s]}
+            </button>
+          );
+        })}
+        {r.status === "resolved" ? (
+          <span className={`${chipActive} min-h-11 cursor-default`} aria-current="true">
+            <CheckIcon className="w-3.5 h-3.5" />
+            Resolved
+          </span>
+        ) : (
+          <button
+            onClick={() => onStatus(r.id, "resolved")}
+            disabled={busy}
+            className={`${btnPrimary} min-h-11 px-5 py-2 text-[13px]`}
+            aria-label={`Resolve report ${r.id}: ${r.title}`}
+          >
+            <CheckIcon className="w-4 h-4" />
+            Resolve
+          </button>
+        )}
+        <span className="flex-1" />
+        <button
+          onClick={() => onDelete(r.id, r.title)}
+          disabled={busy}
+          className={btnDangerSm}
+          aria-label={`Delete report ${r.id}: ${r.title}`}
+        >
+          Delete
+        </button>
+      </div>
+    </article>
+  );
+}
+
+// Smooth SVG area/line chart: created (sky) vs resolved (emerald)
+// over the last 14 days. Paths draw themselves in on mount.
+const CHART_W = 640;
+const CHART_H = 220;
+const CHART_PAD = { top: 14, right: 14, bottom: 28, left: 30 };
+
+function TrendChart({ trend }) {
+  const ref = useRef(null);
+  const W = CHART_W;
+  const H = CHART_H;
+  const PAD = CHART_PAD;
+
+  const { createdPath, resolvedPath, createdArea, resolvedArea, points, max } =
+    useMemo(() => {
+      const days = trend.length || 14;
+      const maxV = Math.max(1, ...trend.map((d) => Math.max(d.created, d.resolved)));
+      const x = (i) => PAD.left + (i / Math.max(1, days - 1)) * (W - PAD.left - PAD.right);
+      const y = (v) => PAD.top + (1 - v / maxV) * (H - PAD.top - PAD.bottom);
+      const pts = (key) => trend.map((d, i) => [x(i), y(d[key])]);
+      const smooth = (p) => {
+        if (p.length === 0) return "";
+        if (p.length === 1) return `M ${p[0][0]} ${p[0][1]}`;
+        let d = `M ${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
+        for (let i = 0; i < p.length - 1; i++) {
+          const p0 = p[i - 1] || p[i];
+          const p1 = p[i];
+          const p2 = p[i + 1];
+          const p3 = p[i + 2] || p2;
+          const c1x = p1[0] + (p2[0] - p0[0]) / 6;
+          const c1y = p1[1] + (p2[1] - p0[1]) / 6;
+          const c2x = p2[0] - (p3[0] - p1[0]) / 6;
+          const c2y = p2[1] - (p3[1] - p1[1]) / 6;
+          d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+        }
+        return d;
+      };
+      const area = (p) =>
+        p.length === 0
+          ? ""
+          : `${smooth(p)} L ${p[p.length - 1][0].toFixed(1)} ${H - PAD.bottom} L ${p[0][0].toFixed(1)} ${H - PAD.bottom} Z`;
+      const cp = pts("created");
+      const rp = pts("resolved");
+      return {
+        createdPath: smooth(cp),
+        resolvedPath: smooth(rp),
+        createdArea: area(cp),
+        resolvedArea: area(rp),
+        points: { created: cp, resolved: rp },
+        max: maxV,
+      };
+    }, [trend, W, H, PAD]);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    withGsap((gsap) => {
+      const lines = el.querySelectorAll("[data-chart-line]");
+      const areas = el.querySelectorAll("[data-chart-area]");
+      const dots = el.querySelectorAll("[data-chart-dot]");
+      gsap.fromTo(
+        lines,
+        { strokeDashoffset: 1 },
+        { strokeDashoffset: 0, duration: 1.1, ease: "power2.out", stagger: 0.15, overwrite: true }
+      );
+      gsap.fromTo(
+        areas,
+        { opacity: 0 },
+        { opacity: 1, duration: 0.9, delay: 0.35, ease: "power1.out", overwrite: true }
+      );
+      gsap.fromTo(
+        dots,
+        { scale: 0, transformOrigin: "center" },
+        { scale: 1, duration: 0.35, delay: 0.5, stagger: 0.03, ease: "back.out(2)", overwrite: true, clearProps: "transform" }
+      );
+    });
+  }, [trend]);
+
+  const dayLabel = (day) =>
+    new Date(`${day}T00:00:00`).toLocaleDateString(undefined, {
+      day: "numeric",
+      month: "short",
+    });
+
+  return (
+    <div ref={ref}>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="w-full h-auto"
+        role="img"
+        aria-label={`Line chart of reports created and resolved over the last 14 days. Peak ${max} in one day.`}
+      >
+        <defs>
+          <linearGradient id="trend-created" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.02" />
+          </linearGradient>
+          <linearGradient id="trend-resolved" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#34d399" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#34d399" stopOpacity="0.02" />
+          </linearGradient>
+        </defs>
+
+        {[0, 0.5, 1].map((f) => {
+          const yy = PAD.top + (1 - f) * (H - PAD.top - PAD.bottom);
+          return (
+            <g key={f}>
+              <line
+                x1={PAD.left}
+                x2={W - PAD.right}
+                y1={yy}
+                y2={yy}
+                className="stroke-slate-400/25 dark:stroke-white/10"
+                strokeWidth="1"
+                strokeDasharray="3 5"
+              />
+              <text
+                x={PAD.left - 8}
+                y={yy + 4}
+                textAnchor="end"
+                fontSize="11"
+                className="fill-slate-500 dark:fill-slate-400"
+              >
+                {Math.round(max * f)}
+              </text>
+            </g>
+          );
+        })}
+
+        <path data-chart-area d={createdArea} fill="url(#trend-created)" />
+        <path data-chart-area d={resolvedArea} fill="url(#trend-resolved)" />
+        <path
+          data-chart-line
+          d={createdPath}
+          fill="none"
+          stroke="#0ea5e9"
+          strokeWidth="3"
+          strokeLinecap="round"
+          pathLength="1"
+          strokeDasharray="1"
+        />
+        <path
+          data-chart-line
+          d={resolvedPath}
+          fill="none"
+          stroke="#10b981"
+          strokeWidth="3"
+          strokeLinecap="round"
+          pathLength="1"
+          strokeDasharray="1"
+        />
+        {points.created.map(([cx, cy], i) => (
+          <circle key={`c${i}`} data-chart-dot cx={cx} cy={cy} r="3.5" fill="#0ea5e9" stroke="#fff" strokeWidth="1.5" />
+        ))}
+        {points.resolved.map(([cx, cy], i) => (
+          <circle key={`r${i}`} data-chart-dot cx={cx} cy={cy} r="3.5" fill="#10b981" stroke="#fff" strokeWidth="1.5" />
+        ))}
+
+        {trend.length > 0 && (
+          <>
+            <text x={PAD.left} y={H - 8} fontSize="11" className="fill-slate-500 dark:fill-slate-400">
+              {dayLabel(trend[0].day)}
+            </text>
+            <text x={W / 2} y={H - 8} textAnchor="middle" fontSize="11" className="fill-slate-500 dark:fill-slate-400">
+              {dayLabel(trend[Math.floor(trend.length / 2)].day)}
+            </text>
+            <text x={W - PAD.right} y={H - 8} textAnchor="end" fontSize="11" className="fill-slate-500 dark:fill-slate-400">
+              {dayLabel(trend[trend.length - 1].day)}
+            </text>
+          </>
+        )}
+      </svg>
     </div>
   );
 }
 
-function Th({ children }) {
+function CategoryBars({ byCategory }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    const t = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(t);
+  }, []);
+
+  if (byCategory.length === 0) {
+    return <p className="text-sm text-slate-500 dark:text-slate-400">No categories yet.</p>;
+  }
+
   return (
-    <th className="text-left font-sans text-xs uppercase tracking-wider text-[var(--foreground)] px-3 py-3">
-      {children}
-    </th>
+    <ul className="flex flex-col gap-4">
+      {byCategory.map((c) => {
+        const pct = c.total === 0 ? 0 : Math.round((c.resolved / c.total) * 100);
+        return (
+          <li key={c.id}>
+            <div className="flex items-baseline justify-between gap-3 mb-1.5">
+              <span className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                {c.name}
+              </span>
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0">
+                {c.resolved}/{c.total} · {pct}%
+              </span>
+            </div>
+            <div
+              className="h-2.5 rounded-full bg-slate-900/5 dark:bg-white/10 overflow-hidden"
+              role="progressbar"
+              aria-valuenow={pct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label={`${c.name}: ${c.resolved} of ${c.total} resolved`}
+            >
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-[width] duration-700 ease-out"
+                style={{ width: mounted ? `${pct}%` : "0%" }}
+              />
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
-function Td({ children }) {
+function SeverityBars({ bySeverity }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    const t = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(t);
+  }, []);
+
+  const counts = [1, 2, 3, 4, 5].map((sev) => ({
+    sev,
+    count: bySeverity.find((s) => s.severity === sev)?.count ?? 0,
+  }));
+  const max = Math.max(1, ...counts.map((c) => c.count));
+
   return (
-    <td className="px-3 py-3 font-sans text-[var(--foreground)]">
-      {children}
-    </td>
+    <ul className="flex flex-col gap-3.5">
+      {counts.map(({ sev, count }) => (
+        <li key={sev} className="flex items-center gap-3">
+          <span className="w-14 shrink-0 text-[13px] font-semibold text-slate-600 dark:text-slate-300">
+            Level {sev}
+          </span>
+          <div
+            className="h-2.5 flex-1 rounded-full bg-slate-900/5 dark:bg-white/10 overflow-hidden"
+            role="progressbar"
+            aria-valuenow={count}
+            aria-valuemin={0}
+            aria-valuemax={max}
+            aria-label={`Severity ${sev}: ${count} reports`}
+          >
+            <div
+              className="h-full rounded-full transition-[width] duration-700 ease-out"
+              style={{
+                width: mounted ? `${(count / max) * 100}%` : "0%",
+                backgroundColor: SEVERITY_COLORS[sev - 1],
+              }}
+            />
+          </div>
+          <span className="w-8 shrink-0 text-right text-sm font-bold text-slate-900 dark:text-white">
+            {count}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
