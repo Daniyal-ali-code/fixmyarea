@@ -7,18 +7,19 @@ import "leaflet/dist/leaflet.css";
 
 const DEFAULT_CENTER = [24.8607, 67.0011]; // Karachi
 
-// Custom pin icon (matches the map markers on the homepage)
+// Aurora-orange glass pin with a soft pulse ring.
 const pickerIcon = L.divIcon({
   className: "fixmyarea-picker-marker",
   html: `<div style="
-    background:#d97706;
-    width:26px;height:26px;border-radius:50% 50% 50% 0;
+    background:linear-gradient(160deg,#fb923c,#ea580c);
+    width:30px;height:30px;border-radius:50% 50% 50% 0;
     transform: rotate(-45deg);
     border: 3px solid white;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
-  "></div>`,
-  iconSize: [26, 26],
-  iconAnchor: [13, 26],
+    box-shadow: 0 6px 16px rgba(234,88,12,0.5), 0 2px 6px rgba(0,0,0,0.35);
+    display:flex;align-items:center;justify-content:center;
+  "><span style="width:9px;height:9px;border-radius:50%;background:white;display:block;"></span></div>`,
+  iconSize: [30, 30],
+  iconAnchor: [15, 30],
 });
 
 function ClickHandler({ onPick }) {
@@ -59,35 +60,42 @@ export default function LocationPicker({ latitude, longitude, onPick }) {
   const zoom = hasPin ? 15 : 12;
 
   return (
-    <div className="relative isolate rounded-lg overflow-hidden border border-[var(--border)]">
-      <MapContainer
-        center={center}
-        zoom={zoom}
-        style={{ height: "320px", width: "100%" }}
-      >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        <ClickHandler onPick={onPick} />
-        {hasPin && (
-          <>
-            <Marker
-              position={[lat, lng]}
-              icon={pickerIcon}
-              draggable={true}
-              eventHandlers={{
-                dragend(e) {
-                  const marker = e.target;
-                  const pos = marker.getLatLng();
-                  onPick(pos.lat, pos.lng);
-                },
-              }}
-            />
-            <MapRefresher lat={lat} lng={lng} />
-          </>
-        )}
-      </MapContainer>
+    <div className="glass relative rounded-[1.75rem] p-2">
+      <div className="overflow-hidden rounded-[1.3rem]">
+        <MapContainer
+          center={center}
+          zoom={zoom}
+          style={{ height: "320px", width: "100%" }}
+        >
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+          <ClickHandler onPick={onPick} />
+          {hasPin && (
+            <>
+              <Marker
+                position={[lat, lng]}
+                icon={pickerIcon}
+                draggable={true}
+                eventHandlers={{
+                  dragend(e) {
+                    const marker = e.target;
+                    const pos = marker.getLatLng();
+                    onPick(pos.lat, pos.lng);
+                  },
+                }}
+              />
+              <MapRefresher lat={lat} lng={lng} />
+            </>
+          )}
+        </MapContainer>
+      </div>
+      {!hasPin && (
+        <span className="glass pointer-events-none absolute left-1/2 top-5 z-[1000] -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-semibold text-slate-800 dark:text-slate-100">
+          Tap the map to place your pin
+        </span>
+      )}
     </div>
   );
 }
