@@ -1,19 +1,26 @@
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import SupportButton from "@/components/SupportButton";
 import ReportImage from "@/components/ReportImage";
 import ReportDetailMapWrapper from "@/components/ReportDetailMapWrapper";
+import { ReportGallery } from "@/components/Lightbox";
+import StatusTimeline from "@/components/StatusTimeline";
+import ShareButtons from "@/components/ShareButtons";
+import CommentsSection from "@/components/CommentsSection";
+import { Reveal } from "@/components/Motion";
 import {
   StatusBadge,
   PinIcon,
   CheckIcon,
-  textLinkClass,
+  HeartIcon,
+  btnSecondary,
+  eyebrowClass,
 } from "@/components/ui";
-import { STATUS_LABELS, STATUS_ORDER } from "@/lib/status";
 import { query } from "@/lib/db";
 import { getSupporters } from "@/lib/supporters.service";
 
-async function getReport(id) {
+const getReport = cache(async (id) => {
   try {
     const { rows } = await query(
       `SELECT
@@ -34,7 +41,7 @@ async function getReport(id) {
     console.error("Failed to load report:", err);
     return null;
   }
-}
+});
 
 async function getStatusHistory(reportId) {
   try {
@@ -63,28 +70,89 @@ async function getImages(reportId) {
   }
 }
 
+export async function generateMetadata({ params }) {
+  const { id } = await params;
+  const report = await getReport(id);
+  if (!report) return { title: "Report not found — FixMyArea" };
+  const images = await getImages(id);
+  const description = (report.description || "").slice(0, 160);
+  return {
+    title: `${report.title} — FixMyArea`,
+    description,
+    openGraph: {
+      title: report.title,
+      description,
+      type: "article",
+      images: images.length > 0 ? [{ url: images[0].url }] : undefined,
+    },
+  };
+}
+
 function formatDate(dateString) {
-  const date = new Date(dateString);
-  return date.toLocaleDateString("en-US", {
+  return new Date(dateString).toLocaleDateString("en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
   });
 }
 
-function SeverityDots({ severity }) {
+const SEVERITY_LABELS = ["", "Minor", "Low", "Moderate", "High", "Critical"];
+
+function SeverityMeter({ severity }) {
   return (
-    <div className="flex items-center gap-1">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <span
-          key={n}
-          className={`h-2 w-2 rounded-full ${
-            n <= severity
-              ? "bg-[var(--accent)]"
-              : "bg-[var(--border)]"
-          }`}
-        />
-      ))}
+    <span className="inline-flex items-center gap-2.5">
+      <span className="flex items-center gap-1" aria-hidden="true">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <span
+            key={n}
+            className={`h-2 rounded-full transition-all ${
+              n <= severity
+                ? "w-4 bg-gradient-to-r from-amber-400 to-orange-500"
+                : "w-2 bg-slate-300/70 dark:bg-white/15"
+            }`}
+          />
+        ))}
+      </span>
+      <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+        {SEVERITY_LABELS[severity] || severity}
+        <span className="font-normal text-slate-400 dark:text-slate-500"> · {severity}/5</span>
+      </span>
+    </span>
+  );
+}
+
+function CalendarIcon({ className = "w-4 h-4" }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <path d="M16 2v4M8 2v4M3 10h18" />
+    </svg>
+  );
+}
+
+function MetaRow({ icon, label, children }) {
+  return (
+    <div className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+      <span className="glass mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-orange-500">
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500">
+          {label}
+        </p>
+        <div className="mt-0.5 text-[15px] font-medium text-slate-800 dark:text-slate-100">
+          {children}
+        </div>
+      </div>
     </div>
   );
 }
@@ -97,258 +165,255 @@ export default async function ReportDetailPage({ params }) {
     notFound();
   }
 
-  const history = await getStatusHistory(id);
-  const images = await getImages(id);
-  const { supporters, total: supporterTotal } = await getSupporters(id);
+  const [history, images] = await Promise.all([
+    getStatusHistory(id),
+    getImages(id),
+  ]);
 
-  const timeline = [
-    { status: "reported", at: report.created_at, label: "Reported" },
-    ...history.map((h) => ({
-      status: h.new_status,
-      at: h.created_at,
-      label: STATUS_LABELS[h.new_status] || h.new_status,
-    })),
-  ];
-
-  const currentStatusIndex = STATUS_ORDER.indexOf(report.status);
   const isResolved = report.status === "resolved";
   const hasResolutionProof =
     isResolved && (report.resolution_note || report.resolution_image_url);
+  const mapsUrl = `https://www.google.com/maps?q=${report.latitude},${report.longitude}`;
 
   return (
-    <main className="min-h-screen bg-[var(--background)]">
-        <div className="max-w-4xl mx-auto px-4 py-8">
-          <Link
-            href="/reports"
-            className={`${textLinkClass} mb-6`}
-          >
-            ← Back to reports
-          </Link>
+    <main className="min-h-screen">
+      <div className="mx-auto max-w-6xl px-4 py-6 md:py-10">
+        <Link
+          href="/reports"
+          className="glass mb-6 inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-slate-800 dark:text-slate-100 transition active:scale-95 hover:bg-white/70 dark:hover:bg-white/15"
+        >
+          <span aria-hidden="true">←</span> Back to reports
+        </Link>
 
-          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-6 md:p-8 mb-6">
-            <div className="flex items-start justify-between gap-4 mb-4 flex-wrap">
-              <span className="text-xs uppercase tracking-[0.3em] text-[var(--foreground-muted)]">
-                {report.category_name}
-              </span>
-              <StatusBadge status={report.status} large />
-            </div>
-
-            <h1 className="text-3xl md:text-4xl font-bold text-[var(--foreground)] mb-4 leading-tight">
-              {report.title}
-            </h1>
-
-            <div className="flex items-center gap-4 flex-wrap mb-6">
-              <div className="flex items-center gap-2">
-                <SeverityDots severity={report.severity} />
-                <span className="text-xs text-[var(--foreground-muted)] font-medium uppercase tracking-wider">
-                  Severity {report.severity}/5
-                </span>
-              </div>
-              <span className="text-[var(--foreground-muted)] dark:text-[var(--foreground-muted)]">·</span>
-              <span className="text-xs text-[var(--foreground-muted)] font-medium uppercase tracking-wider">
-                {report.support_count}{" "}
-                {report.support_count === 1 ? "support" : "supports"}
-              </span>
-            </div>
-
-            <p className="text-base text-[var(--foreground)] leading-relaxed mb-6 whitespace-pre-wrap">
-              {report.description}
-            </p>
-
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+          {/* ------- main column ------- */}
+          <div className="min-w-0 space-y-6">
             {images.length > 0 && (
-              <div className="mb-6">
-                <p className="text-xs uppercase tracking-wider text-[var(--foreground-muted)] font-semibold mb-2">
-                  Photos ({images.length})
-                </p>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                  {images.map((img) => (
-                    <a
-                      key={img.id}
-                      href={img.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block aspect-square bg-[var(--surface-muted)] border border-[var(--border)] rounded-lg overflow-hidden hover:border-[var(--accent)] dark:hover:border-[var(--accent)] transition"
-                    >
-                      <ReportImage
-                        src={img.url}
-                        alt="Report photo"
-                        className="w-full h-full object-cover"
-                      />
-                    </a>
-                  ))}
+              <Reveal>
+                <div className="glass-card p-2.5">
+                  <ReportGallery images={images} title={report.title} />
                 </div>
-              </div>
+              </Reveal>
             )}
 
-            <div className="pt-4 border-t border-[var(--border)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div>
-                <p className="text-xs uppercase tracking-wider text-[var(--foreground-muted)] font-semibold mb-1">
-                  Reported by
-                </p>
-                <Link
-                  href={`/users/${report.user_id}`}
-                  className="text-base text-[var(--foreground)] hover:text-[var(--accent)] dark:hover:text-[var(--foreground-muted)] underline underline-offset-2"
-                >
-                  {report.reporter_name}
-                </Link>
-              </div>
-              <div className="text-left sm:text-right">
-                <p className="text-xs uppercase tracking-wider text-[var(--foreground-muted)] font-semibold mb-1">
-                  Reported on
-                </p>
-                <p className="text-base text-[var(--foreground)]">
-                  {formatDate(report.created_at)}
-                </p>
-              </div>
-            </div>
-          </div>
+            <Reveal>
+              <article className="glass-card p-6 md:p-8">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                  <p className={eyebrowClass}>
+                    <span className="h-px w-6 bg-orange-500/60" aria-hidden="true" />
+                    {report.category_name}
+                  </p>
+                  <StatusBadge status={report.status} large />
+                </div>
 
-          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-6 md:p-8 mb-6">
-            <h2 className="text-xl font-bold text-[var(--foreground)] mb-4 pb-2 border-b-2 border-[var(--accent)]">
-              Location
-            </h2>
-            {report.address && (
-              <p className="text-base text-[var(--foreground)] mb-4 flex items-center gap-1.5">
-                <PinIcon className="w-4 h-4 flex-shrink-0" /> {report.address}
-              </p>
-            )}
-            <ReportDetailMapWrapper report={report} />
-            <p className="font-mono text-xs text-[var(--foreground-muted)] mt-3 text-center">
-              {report.latitude}, {report.longitude}
-            </p>
-          </div>
+                <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.12] mb-4">
+                  {report.title}
+                </h1>
 
-          {hasResolutionProof && (
-            <div className="bg-[var(--surface)] border-2 border-emerald-600 dark:border-emerald-500 rounded-xl p-6 md:p-8 mb-6">
-              <h2 className="text-xl font-bold text-[var(--foreground)] mb-4 pb-2 border-b-2 border-emerald-600 flex items-center gap-2">
-                <CheckIcon className="w-5 h-5 text-emerald-600 dark:text-emerald-500" />
-                Resolution Proof
-              </h2>
-
-              {report.resolution_image_url && (
-                <a
-                  href={report.resolution_image_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block bg-[var(--surface-muted)] border border-[var(--border)] rounded-lg overflow-hidden mb-4 hover:border-emerald-600 dark:hover:border-emerald-500 transition"
-                >
-                  <ReportImage
-                    src={report.resolution_image_url}
-                    alt="Proof of fix"
-                    className="w-full max-h-96 object-contain"
-                  />
-                </a>
-              )}
-
-              {report.resolution_note && (
-                <blockquote className="text-base text-[var(--foreground)] leading-relaxed mb-4 pl-4 border-l-4 border-emerald-600 dark:border-emerald-500 whitespace-pre-wrap">
-                  &ldquo;{report.resolution_note}&rdquo;
-                </blockquote>
-              )}
-
-              <div className="pt-3 border-t border-[var(--border)] flex items-center justify-between flex-wrap gap-2 text-xs text-[var(--foreground-muted)]">
-                {report.resolver_name && (
-                  <span >
-                    Fixed by{" "}
-                    <strong className="not-text-[var(--foreground)]">
-                      {report.resolver_name}
-                    </strong>
-                  </span>
-                )}
-                {report.resolved_at && (
-                  <span >
-                    Resolved on {formatDate(report.resolved_at)}
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
-
-          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-6 md:p-8 mb-6">
-            <h2 className="text-xl font-bold text-[var(--foreground)] mb-6 pb-2 border-b-2 border-[var(--accent)]">
-              Status Timeline
-            </h2>
-            <div className="space-y-4">
-              {STATUS_ORDER.map((step, idx) => {
-                const reached = idx <= currentStatusIndex;
-                const isCurrent = idx === currentStatusIndex;
-                const timelineEntry = timeline.find((t) => t.status === step);
-                const date = timelineEntry ? formatDate(timelineEntry.at) : null;
-
-                return (
-                  <div key={step} className="flex items-start gap-3">
-                    <div
-                      className={`mt-1 h-3 w-3 rounded-full flex-shrink-0 ${
-                        reached
-                          ? "bg-[var(--accent)]"
-                          : "bg-[var(--border-strong)]"
-                      } ${isCurrent ? "ring-4 ring-[var(--accent)]/20" : ""}`}
+                <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <SeverityMeter severity={report.severity} />
+                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-slate-300">
+                    <HeartIcon
+                      className="w-4 h-4 text-rose-500"
+                      filled={report.support_count > 0}
                     />
-                    <div className="flex-1">
-                      <p
-                        className={`text-base ${
-                          reached
-                            ? "text-[var(--foreground)] font-semibold"
-                            : "text-[var(--foreground-muted)]"
-                        }`}
-                      >
-                        {STATUS_LABELS[step]}
+                    {report.support_count}{" "}
+                    {report.support_count === 1 ? "support" : "supports"}
+                  </span>
+                </div>
+
+                <p className="text-base md:text-lg text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
+                  {report.description}
+                </p>
+              </article>
+            </Reveal>
+
+            {hasResolutionProof && (
+              <Reveal>
+                <section className="glass-card overflow-hidden border-emerald-500/40">
+                  <div className="bg-emerald-500/10 px-6 py-4 md:px-8 flex items-center gap-3">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-500/30">
+                      <CheckIcon className="w-5 h-5" />
+                    </span>
+                    <div>
+                      <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+                        Resolution proof
+                      </h2>
+                      <p className="text-[13px] text-slate-500 dark:text-slate-400">
+                        This issue was fixed — here is the evidence.
                       </p>
-                      {date && (
-                        <p className="text-xs text-[var(--foreground-muted)] mt-0.5">
-                          {date}
-                        </p>
+                    </div>
+                  </div>
+                  <div className="p-6 md:p-8 pt-5">
+                    {report.resolution_image_url && (
+                      <a
+                        href={report.resolution_image_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mb-4 block overflow-hidden rounded-[1.25rem] transition active:scale-[0.995]"
+                        aria-label="View full-size proof photo"
+                      >
+                        <ReportImage
+                          src={report.resolution_image_url}
+                          alt="Proof of fix"
+                          className="w-full max-h-96 object-cover"
+                        />
+                      </a>
+                    )}
+                    {report.resolution_note && (
+                      <blockquote className="rounded-[1.25rem] bg-emerald-500/[0.07] border border-emerald-500/20 px-5 py-4 text-base leading-relaxed text-slate-700 dark:text-slate-200 whitespace-pre-wrap">
+                        {report.resolution_note}
+                      </blockquote>
+                    )}
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500 dark:text-slate-400">
+                      {report.resolver_name && (
+                        <span>
+                          Fixed by{" "}
+                          <strong className="font-semibold text-slate-800 dark:text-slate-100">
+                            {report.resolver_name}
+                          </strong>
+                        </span>
+                      )}
+                      {report.resolved_at && (
+                        <span>Resolved on {formatDate(report.resolved_at)}</span>
                       )}
                     </div>
                   </div>
-                );
-              })}
-            </div>
+                </section>
+              </Reveal>
+            )}
+
+            <Reveal>
+              <section className="glass-card p-6 md:p-8">
+                <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white mb-4">
+                  Location
+                </h2>
+                {report.address && (
+                  <p className="mb-4 flex items-start gap-2 text-[15px] font-medium text-slate-700 dark:text-slate-200">
+                    <PinIcon className="mt-0.5 w-[18px] h-[18px] shrink-0 text-orange-500" />
+                    {report.address}
+                  </p>
+                )}
+                <ReportDetailMapWrapper report={report} />
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                  <p className="font-mono text-xs text-slate-400 dark:text-slate-500">
+                    {report.latitude}, {report.longitude}
+                  </p>
+                  <a
+                    href={mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={btnSecondary}
+                  >
+                    Open in Google Maps
+                  </a>
+                </div>
+              </section>
+            </Reveal>
+
+            <Reveal>
+              <section className="glass-card p-6 md:p-8">
+                <CommentsSection reportId={report.id} />
+              </section>
+            </Reveal>
           </div>
 
-          {!isResolved ? (
-            <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-6 md:p-8 text-center">
-              <p className="text-sm text-[var(--foreground-muted)] mb-4">
-                Does this issue affect you too?
-              </p>
-              <SupportButton
-                reportId={report.id}
-                initialCount={report.support_count}
-              />
+          {/* ------- side column ------- */}
+          <div className="space-y-6 lg:sticky lg:top-24">
+            <Reveal>
+              <section className="glass-strong rounded-[1.75rem] p-6 text-center">
+                {isResolved ? (
+                  <>
+                    <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-500/30 animate-pop-in">
+                      <CheckIcon className="w-7 h-7" />
+                    </span>
+                    <p className="font-bold text-slate-900 dark:text-white">
+                      This issue is resolved
+                    </p>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Thank you to everyone who supported it.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-bold text-slate-900 dark:text-white">
+                      Does this issue affect you too?
+                    </p>
+                    <p className="mt-1 mb-4 text-sm text-slate-500 dark:text-slate-400">
+                      Your support pushes it up the priority list.
+                    </p>
+                    <div className="flex justify-center">
+                      <SupportButton
+                        reportId={report.id}
+                        initialCount={report.support_count}
+                      />
+                    </div>
+                  </>
+                )}
+              </section>
+            </Reveal>
 
-              {supporterTotal > 0 && (
-                <details className="mt-6 text-left">
-                  <summary className="cursor-pointer text-sm text-[var(--foreground-muted)] hover:text-[var(--accent)] dark:hover:text-[var(--foreground-muted)] select-none">
-                    See who supports this ({supporterTotal})
-                  </summary>
-                  <ul className="mt-3 space-y-1.5 pl-4 border-l-2 border-[var(--border)]">
-                    {supporters.map((s) => (
-                      <li key={s.id}>
-                        <Link
-                          href={`/users/${s.id}`}
-                          className="text-sm text-[var(--foreground)] hover:text-[var(--accent)] dark:hover:text-[var(--foreground-muted)] underline underline-offset-2"
-                        >
-                          {s.name}
-                        </Link>
-                      </li>
-                    ))}
-                    {supporterTotal > supporters.length && (
-                      <li className="text-xs text-[var(--foreground-muted)] pt-1">
-                        and {supporterTotal - supporters.length} more
-                      </li>
-                    )}
-                  </ul>
-                </details>
-              )}
-            </div>
-          ) : (
-            <div className="bg-emerald-50 dark:bg-emerald-950 border border-emerald-300 dark:border-emerald-800 rounded-xl p-6 md:p-8 text-center">
-              <p className="text-sm text-emerald-800 dark:text-emerald-200">
-                This issue has been resolved. Thank you for your support.
-              </p>
-            </div>
-          )}
+            <Reveal delay={60}>
+              <section className="glass-card p-6">
+                <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-white mb-2">
+                  Details
+                </h2>
+                <div className="divide-y divide-white/40 dark:divide-white/[0.07]">
+                  <MetaRow
+                    icon={<PinIcon className="w-4 h-4" />}
+                    label="Category"
+                  >
+                    {report.category_name}
+                  </MetaRow>
+                  <MetaRow
+                    icon={
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-teal-400 text-[10px] font-bold text-white">
+                        {(report.reporter_name || "A").slice(0, 1).toUpperCase()}
+                      </span>
+                    }
+                    label="Reported by"
+                  >
+                    {report.reporter_name}
+                  </MetaRow>
+                  <MetaRow icon={<CalendarIcon />} label="Reported on">
+                    {formatDate(report.created_at)}
+                  </MetaRow>
+                  {report.address && (
+                    <MetaRow icon={<PinIcon className="w-4 h-4" />} label="Address">
+                      {report.address}
+                    </MetaRow>
+                  )}
+                  <MetaRow icon={<HeartIcon className="w-4 h-4 text-rose-500" />} label="Community support">
+                    {report.support_count}{" "}
+                    {report.support_count === 1 ? "person" : "people"}
+                  </MetaRow>
+                </div>
+              </section>
+            </Reveal>
+
+            <Reveal delay={120}>
+              <section className="glass-card p-6">
+                <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-white mb-4">
+                  Status timeline
+                </h2>
+                <StatusTimeline report={report} history={history} />
+              </section>
+            </Reveal>
+
+            <Reveal delay={180}>
+              <section className="glass-card p-6">
+                <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-white mb-1.5">
+                  Spread the word
+                </h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
+                  More eyes on a report means a faster fix.
+                </p>
+                <ShareButtons title={report.title} />
+              </section>
+            </Reveal>
+          </div>
         </div>
-      </main>
+      </div>
+    </main>
   );
 }

@@ -7,10 +7,7 @@ const ReportDetailMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div
-        className="rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] animate-pulse"
-        style={{ height: 320 }}
-      />
+      <div className="glass-card shimmer" style={{ height: 320 }} aria-hidden="true" />
     ),
   }
 );
