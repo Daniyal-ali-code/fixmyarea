@@ -17,11 +17,13 @@ export const metadata = {
   description: "Report and track community issues in your area.",
 };
 
+// viewportFit cover so the safe-area insets apply; theme-color matches
+// the aurora backdrop around the glass chrome.
 export const viewport = {
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: light)", color: "#eef2f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#070b14" },
   ],
 };
 
@@ -43,6 +45,7 @@ export default function RootLayout({ children }) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className={`${inter.variable} antialiased`}>
+        <div className="aurora" aria-hidden="true" />
         <ThemeProvider>
           <AuthProvider>
             <Header />

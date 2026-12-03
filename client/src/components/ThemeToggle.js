@@ -10,7 +10,7 @@ export default function ThemeToggle() {
       <button
         aria-label="Toggle theme"
         disabled
-        className="h-11 w-11 border border-[var(--border)] rounded-lg"
+        className="h-11 w-11 rounded-full glass"
       />
     );
   }
@@ -19,7 +19,7 @@ export default function ThemeToggle() {
     <button
       onClick={toggle}
       aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      className="h-11 w-11 flex items-center justify-center border border-[var(--border)] rounded-lg text-[var(--foreground)] hover:bg-[var(--accent-soft)] dark:hover:bg-[var(--surface)] transition active:scale-95"
+      className="h-11 w-11 flex items-center justify-center rounded-full glass text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-white/15 transition active:scale-90"
     >
       {theme === "dark" ? (
         <svg

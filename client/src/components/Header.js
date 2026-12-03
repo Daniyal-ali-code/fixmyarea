@@ -4,8 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import ThemeToggle from "./ThemeToggle";
+import NotificationsBell from "./NotificationsBell";
 import { useAuth } from "./AuthProvider";
+import { PinIcon } from "./ui";
 
+// Floating glass header: a frosted pill that hovers over the aurora
+// backdrop — brand mark, theme toggle, notifications, profile.
 export default function Header() {
   const router = useRouter();
   const { user, loading, logout } = useAuth();
@@ -49,62 +53,72 @@ export default function Header() {
     router.push("/");
   }
 
+  const initials = user?.name
+    ? user.name
+        .split(" ")
+        .map((w) => w[0])
+        .slice(0, 2)
+        .join("")
+        .toUpperCase()
+    : "";
+
   return (
-    <header className="sticky top-0 z-40 isolate bg-[var(--background)] border-b border-[var(--border)] pt-[env(safe-area-inset-top)]">
-      <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-40 px-3 sm:px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+      <div className="glass-nav max-w-6xl mx-auto rounded-full pl-3 pr-2 py-2 flex items-center justify-between gap-3">
         <Link
           href="/"
-          className="text-xl font-bold text-[var(--foreground)] tracking-tight flex-shrink-0 inline-flex items-center min-h-11"
+          className="flex items-center gap-2.5 min-h-11 rounded-full pr-2 group"
+          aria-label="FixMyArea home"
         >
-          FixMyArea
+          <span className="btn-glow flex h-10 w-10 items-center justify-center rounded-full text-white transition group-active:scale-95">
+            <PinIcon className="w-5 h-5" />
+          </span>
+          <span className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+            FixMyArea
+          </span>
         </Link>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <NotificationsBell />
+
           {loading ? (
-            <div className="h-9 w-24 bg-[var(--border)] rounded-lg animate-pulse" />
+            <div className="h-11 w-24 shimmer rounded-full" aria-hidden="true" />
           ) : user ? (
             <>
-              <span className="text-sm text-[var(--foreground)] hidden sm:inline">
-                {user.name}
-              </span>
-
               <Link
-                href="/notifications"
-                aria-label={`Notifications${unread > 0 ? `, ${unread} unread` : ""}`}
-                className="relative inline-flex items-center justify-center h-11 w-11 rounded-lg text-[var(--foreground)] hover:bg-[var(--accent-soft)] transition"
+                href="/profile"
+                className="flex items-center gap-2.5 min-h-11 rounded-full pl-1 pr-3 hover:bg-white/60 dark:hover:bg-white/10 transition active:scale-95"
+                aria-label={`Profile of ${user.name}`}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="w-5 h-5"
-                  aria-hidden="true"
-                >
-                  <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-                  <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-                </svg>
-                {unread > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-[var(--coral)] text-white text-[10px] font-bold rounded-full badge-pulse">
-                    {unread > 9 ? "9+" : unread}
-                  </span>
-                )}
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-teal-400 text-[13px] font-bold text-white shadow">
+                  {initials}
+                </span>
+                <span className="hidden sm:block text-sm font-semibold text-slate-800 dark:text-slate-100 max-w-32 truncate">
+                  {user.name}
+                </span>
               </Link>
-
-              <ThemeToggle />
-
               <button
                 onClick={handleLogout}
-                className="px-4 py-2 min-h-11 text-xs font-semibold uppercase tracking-wider text-[var(--foreground)] bg-[var(--surface)] rounded-lg hover:bg-[var(--accent-soft)] transition border border-[var(--border)]"
+                className="px-4 py-2 min-h-11 text-sm font-semibold rounded-full glass text-slate-800 dark:text-slate-100 hover:bg-white/70 dark:hover:bg-white/15 transition active:scale-95"
               >
                 Logout
               </button>
             </>
           ) : (
             <>
-              <ThemeToggle />
+              <Link
+                href="/login"
+                className="px-4 py-2 min-h-11 inline-flex items-center text-sm font-semibold rounded-full glass text-slate-800 dark:text-slate-100 hover:bg-white/70 dark:hover:bg-white/15 transition active:scale-95"
+              >
+                Log in
+              </Link>
+              <Link
+                href="/register"
+                className="btn-glow px-5 py-2 min-h-11 hidden sm:inline-flex items-center text-sm font-semibold rounded-full"
+              >
+                Get started
+              </Link>
             </>
           )}
         </div>
