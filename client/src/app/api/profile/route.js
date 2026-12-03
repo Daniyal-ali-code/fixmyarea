@@ -22,9 +22,10 @@ export async function GET(request) {
         [user.id]
       ),
       query(
-        `SELECT r.id, r.title, r.status, r.severity, r.created_at,
+        `SELECT r.id, r.title, r.description, r.address, r.status, r.severity, r.created_at,
                 c.name AS category_name,
                 (SELECT COUNT(*)::int FROM supports s WHERE s.report_id = r.id) AS support_count,
+                (SELECT COUNT(*)::int FROM comments cm WHERE cm.report_id = r.id) AS comment_count,
                 (SELECT url FROM report_images i WHERE i.report_id = r.id ORDER BY i.id ASC LIMIT 1) AS image_url
          FROM reports r
          JOIN categories c ON c.id = r.category_id
@@ -34,13 +35,16 @@ export async function GET(request) {
         [user.id]
       ),
       query(
-        `SELECT r.id, r.title, r.status, r.severity, r.created_at,
+        `SELECT r.id, r.title, r.description, r.address, r.status, r.severity, r.created_at,
                 c.name AS category_name,
+                u.name AS reporter_name,
                 (SELECT COUNT(*)::int FROM supports s WHERE s.report_id = r.id) AS support_count,
+                (SELECT COUNT(*)::int FROM comments cm WHERE cm.report_id = r.id) AS comment_count,
                 (SELECT url FROM report_images i WHERE i.report_id = r.id ORDER BY i.id ASC LIMIT 1) AS image_url
          FROM supports s
          JOIN reports r ON r.id = s.report_id
          JOIN categories c ON c.id = r.category_id
+         JOIN users u ON u.id = r.user_id
          WHERE s.user_id = $1
          ORDER BY s.created_at DESC
          LIMIT 12`,
