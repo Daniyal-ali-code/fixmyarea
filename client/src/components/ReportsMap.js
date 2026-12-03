@@ -13,14 +13,15 @@ function makeIcon(color) {
     className: "fixmyarea-marker",
     html: `<div style="
       background:${color};
-      width:22px;height:22px;border-radius:50% 50% 50% 0;
+      width:24px;height:24px;border-radius:50% 50% 50% 0;
       transform: rotate(-45deg);
-      border: 2px solid white;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
-    "></div>`,
-    iconSize: [22, 22],
-    iconAnchor: [11, 22],
-    popupAnchor: [0, -22],
+      border: 2.5px solid white;
+      box-shadow: 0 4px 12px rgba(15,23,42,0.4);
+      display:flex;align-items:center;justify-content:center;
+    "><span style="width:7px;height:7px;border-radius:50%;background:white;display:block;"></span></div>`,
+    iconSize: [24, 24],
+    iconAnchor: [12, 24],
+    popupAnchor: [0, -24],
   });
 }
 
@@ -46,48 +47,60 @@ export default function ReportsMap({ reports = [] }) {
   );
 
   return (
-    <div className="map-home relative isolate rounded-lg overflow-hidden border border-[var(--border)]">
-      <MapContainer
-        center={[24.8607, 67.0011]}
-        zoom={12}
-        style={{ height: "100%", width: "100%" }}
-        scrollWheelZoom={false}
-      >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        {valid.length > 0 && <FitToMarkers reports={valid} />}
-        {valid.map((r) => (
-          <Marker
-            key={r.id}
-            position={[Number(r.latitude), Number(r.longitude)]}
-            icon={makeIcon(STATUS_COLORS[r.status] || STATUS_COLORS.reported)}
-          >
-            <Popup>
-              <div className="min-w-[200px]">
-                <p className="font-bold text-sm text-[var(--foreground)] m-0 mb-1">
-                  {r.title}
-                </p>
-                <p className="text-[11px] text-[var(--foreground-muted)] m-0 mb-1">
-                  {r.category_name} · {STATUS_LABELS[r.status] || r.status}
-                </p>
-                {r.address && (
-                  <p className="text-[11px] text-[var(--foreground)] m-0 mb-2">
-                    {r.address}
-                  </p>
-                )}
-                <Link
-                  href={`/reports/${r.id}`}
-                  className="text-[11px] font-semibold text-[var(--accent)] no-underline"
-                >
-                  View report →
-                </Link>
-              </div>
-            </Popup>
-          </Marker>
-        ))}
-      </MapContainer>
+    <div className="glass rounded-[1.75rem] p-2">
+      <div className="map-home overflow-hidden rounded-[1.3rem]">
+        <MapContainer
+          center={[24.8607, 67.0011]}
+          zoom={12}
+          style={{ height: "100%", width: "100%" }}
+          scrollWheelZoom={false}
+        >
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+          {valid.length > 0 && <FitToMarkers reports={valid} />}
+          {valid.map((r) => {
+            const color = STATUS_COLORS[r.status] || STATUS_COLORS.reported;
+            return (
+              <Marker
+                key={r.id}
+                position={[Number(r.latitude), Number(r.longitude)]}
+                icon={makeIcon(color)}
+              >
+                <Popup>
+                  <div className="min-w-[210px] max-w-[260px]">
+                    <p className="m-0 mb-1.5 text-[15px] font-bold leading-snug text-slate-900 dark:text-white">
+                      {r.title}
+                    </p>
+                    <p className="m-0 mb-2 flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                      <span
+                        className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold"
+                        style={{ color, borderColor: `${color}55`, backgroundColor: `${color}1a` }}
+                      >
+                        <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} />
+                        {STATUS_LABELS[r.status] || r.status}
+                      </span>
+                      <span>{r.category_name}</span>
+                    </p>
+                    {r.address && (
+                      <p className="m-0 mb-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                        {r.address}
+                      </p>
+                    )}
+                    <Link
+                      href={`/reports/${r.id}`}
+                      className="inline-flex min-h-11 items-center text-[13px] font-bold text-orange-600 dark:text-orange-400 no-underline"
+                    >
+                      View report →
+                    </Link>
+                  </div>
+                </Popup>
+              </Marker>
+            );
+          })}
+        </MapContainer>
+      </div>
     </div>
   );
 }
