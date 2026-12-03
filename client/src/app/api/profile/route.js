@@ -11,6 +11,14 @@ export async function GET(request) {
       return NextResponse.json({ error: 'No token provided' }, { status: 401 });
     }
 
+    // The JWT payload carries only id + role; the profile hero needs
+    // the real name/email, so read them from the users table.
+    const { rows: meRows } = await query(
+      'SELECT id, name, email, role, created_at FROM users WHERE id = $1',
+      [user.id]
+    );
+    const me = meRows[0] || { id: user.id, role: user.role };
+
     const [stats, myReports, supported, activity] = await Promise.all([
       query(
         `SELECT
@@ -62,7 +70,7 @@ export async function GET(request) {
     ]);
 
     return NextResponse.json({
-      user: { id: user.id, name: user.name, email: user.email, role: user.role },
+      user: { id: me.id, name: me.name, email: me.email, role: me.role, created_at: me.created_at },
       stats: stats.rows[0],
       my_reports: myReports.rows,
       supported_reports: supported.rows,
