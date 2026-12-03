@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "./AuthProvider";
-import { btnPrimary, btnSecondary, CheckIcon, ThumbsUpIcon } from "./ui";
+import { btnPrimary, btnSecondary, HeartIcon } from "./ui";
 
 export default function SupportButton({ reportId, initialCount, initialSupported = false }) {
   const router = useRouter();
@@ -12,6 +12,7 @@ export default function SupportButton({ reportId, initialCount, initialSupported
   const [supported, setSupported] = useState(initialSupported);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [burst, setBurst] = useState(false);
 
   // The server-rendered page cannot know whether the viewer already
   // supported this report, so ask the API (GET /api/reports/[id]/support)
@@ -59,6 +60,10 @@ export default function SupportButton({ reportId, initialCount, initialSupported
 
       setSupported(data.supported);
       setCount(data.support_count);
+      if (data.supported) {
+        setBurst(true);
+        setTimeout(() => setBurst(false), 500);
+      }
       // The header count is server-rendered — refresh so both counts agree.
       router.refresh();
     } catch (err) {
@@ -76,20 +81,18 @@ export default function SupportButton({ reportId, initialCount, initialSupported
         onClick={handleClick}
         disabled={loading}
         aria-pressed={supported}
-        // Supported = the solid primary (accent color, like every other
-        // primary); not yet supported = the secondary outline, so the
-        // "owned" state reads as the active one.
+        // Supported = the glowing primary; not yet supported = glass.
         className={`${supported ? btnPrimary : btnSecondary} gap-2 disabled:opacity-50 disabled:cursor-not-allowed`}
       >
         {loading ? (
           "Updating..."
-        ) : supported ? (
-          <>
-            <CheckIcon className="w-4 h-4" /> Supported ({count})
-          </>
         ) : (
           <>
-            <ThumbsUpIcon className="w-4 h-4" /> Support this report ({count})
+            <HeartIcon
+              className={`w-5 h-5 ${supported ? "text-white" : "text-rose-500"} ${burst ? "animate-heart" : ""}`}
+              filled={supported}
+            />
+            {supported ? `Supported (${count})` : `Support this report (${count})`}
           </>
         )}
       </button>

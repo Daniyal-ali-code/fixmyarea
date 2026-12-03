@@ -1,0 +1,167 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useAuth } from "./AuthProvider";
+import { BellIcon, CheckIcon, ChatIcon, PinIcon } from "./ui";
+import { STATUS_LABELS } from "@/lib/status";
+
+// Notification bell: unread badge, glass dropdown panel, mark-all
+// read. Polls every 30s while signed in.
+export default function NotificationsBell() {
+  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [items, setItems] = useState([]);
+  const [unread, setUnread] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+  const ref = useRef(null);
+
+  async function load() {
+    try {
+      const res = await fetch("/api/notifications", { credentials: "include" });
+      if (!res.ok) return;
+      const data = await res.json();
+      setItems(data.notifications || []);
+      setUnread(data.unread || 0);
+      setLoaded(true);
+    } catch {
+      // silent — the bell just stays as-is
+    }
+  }
+
+  useEffect(() => {
+    if (!user) return;
+    load();
+    const t = setInterval(load, 30000);
+    return () => clearInterval(t);
+  }, [user]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onClick(e) {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    }
+    document.addEventListener("mousedown", onClick);
+    return () => document.removeEventListener("mousedown", onClick);
+  }, [open]);
+
+  if (!user) return null;
+
+  async function markAllRead() {
+    setUnread(0);
+    setItems((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    try {
+      await fetch("/api/notifications", {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ all: true }),
+      });
+    } catch {
+      load();
+    }
+  }
+
+  function label(n) {
+    if (n.type === "status_changed") {
+      const status = STATUS_LABELS[n.payload?.new_status] || n.payload?.new_status;
+      return `Status updated to ${status}`;
+    }
+    if (n.type === "comment") return "New comment on your report";
+    if (n.type === "support") return "Someone supported your report";
+    return "Update on your report";
+  }
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        onClick={() => {
+          setOpen((v) => !v);
+          if (!open) load();
+        }}
+        aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
+        aria-expanded={open}
+        className="relative h-11 w-11 flex items-center justify-center rounded-full glass text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-white/15 transition active:scale-95"
+      >
+        <BellIcon className="w-5 h-5" />
+        {unread > 0 && (
+          <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white shadow">
+            {unread > 9 ? "9+" : unread}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div className="animate-pop-in absolute right-0 top-[calc(100%+10px)] w-[min(22rem,calc(100vw-2rem))] glass-strong rounded-3xl p-2 z-50 max-h-[70vh] overflow-y-auto">
+          <div className="flex items-center justify-between px-3 pt-2 pb-1">
+            <p className="font-bold tracking-tight text-slate-900 dark:text-white">
+              Notifications
+            </p>
+            {unread > 0 && (
+              <button
+                onClick={markAllRead}
+                className="text-xs font-semibold text-orange-600 dark:text-orange-400 hover:underline min-h-8 px-1"
+              >
+                Mark all read
+              </button>
+            )}
+          </div>
+          {!loaded ? (
+            <p className="px-3 py-6 text-sm text-slate-500 dark:text-slate-400 text-center">
+              Loading…
+            </p>
+          ) : items.length === 0 ? (
+            <p className="px-3 py-6 text-sm text-slate-500 dark:text-slate-400 text-center">
+              No notifications yet. Updates on your reports will land here.
+            </p>
+          ) : (
+            <ul className="flex flex-col">
+              {items.map((n) => (
+                <li key={n.id}>
+                  <Link
+                    href={n.report_id ? `/reports/${n.report_id}` : "/dashboard"}
+                    onClick={() => setOpen(false)}
+                    className={`flex gap-3 rounded-2xl px-3 py-3 transition hover:bg-white/60 dark:hover:bg-white/10 ${
+                      n.is_read ? "opacity-70" : ""
+                    }`}
+                  >
+                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-400">
+                      {n.type === "comment" ? (
+                        <ChatIcon className="w-4.5 h-4.5" />
+                      ) : n.type === "status_changed" && n.payload?.new_status === "resolved" ? (
+                        <CheckIcon className="w-4.5 h-4.5" />
+                      ) : (
+                        <PinIcon className="w-4.5 h-4.5" />
+                      )}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-slate-900 dark:text-white leading-snug">
+                        {label(n)}
+                      </span>
+                      {n.report_title && (
+                        <span className="block text-[13px] text-slate-500 dark:text-slate-400 truncate">
+                          {n.report_title}
+                        </span>
+                      )}
+                      <span className="block text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                        {new Date(n.created_at).toLocaleString(undefined, {
+                          day: "numeric",
+                          month: "short",
+                          hour: "numeric",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                    </span>
+                    {!n.is_read && (
+                      <span className="ml-auto mt-2 h-2 w-2 shrink-0 rounded-full bg-orange-500" aria-hidden="true" />
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

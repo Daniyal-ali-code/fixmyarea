@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 const ReportsMap = dynamic(() => import("./ReportsMap"), {
   ssr: false,
   loading: () => (
-    <div className="map-home relative isolate rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] animate-pulse" />
+    <div className="map-home glass-card shimmer" aria-hidden="true" />
   ),
 });
 
@@ -33,7 +33,7 @@ export default function HomeMapSection() {
 
   if (error) {
     return (
-      <div className="rounded-lg border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950 p-4 text-red-800 dark:text-red-200 text-sm">
+      <div className="rounded-[1.75rem] border border-red-500/30 bg-red-500/10 backdrop-blur-md p-4 text-red-700 dark:text-red-300 text-sm font-medium">
         Could not load map: {error}
       </div>
     );
@@ -41,8 +41,8 @@ export default function HomeMapSection() {
 
   if (reports === null) {
     return (
-      <div className="map-home relative isolate rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] animate-pulse flex items-center justify-center">
-        <span className="text-[var(--foreground-muted)]">
+      <div className="map-home glass-card shimmer flex items-center justify-center">
+        <span className="font-medium text-slate-500 dark:text-slate-400">
           Loading map…
         </span>
       </div>
@@ -51,12 +51,12 @@ export default function HomeMapSection() {
 
     if (reports.length === 0) {
     return (
-      <div className="map-home relative isolate rounded-lg border border-[var(--border)] bg-[var(--surface)] flex items-center justify-center p-8 text-center">
+      <div className="map-home glass-card flex items-center justify-center p-8 text-center">
         <div>
-          <p className="text-[var(--foreground-muted)] mb-2">
+          <p className="font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
             No issues reported yet in your area.
           </p>
-          <p className="text-sm text-[var(--foreground-muted)]">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             Be the first to report something nearby.
           </p>
         </div>
@@ -64,5 +64,11 @@ export default function HomeMapSection() {
     );
   }
 
-  return <ReportsMap reports={reports} />;
+  return (
+    <div className="glass-card overflow-hidden p-1.5">
+      <div className="overflow-hidden rounded-[1.4rem]">
+        <ReportsMap reports={reports} />
+      </div>
+    </div>
+  );
 }
