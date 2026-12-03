@@ -243,7 +243,7 @@ export default function CommentsSection({ reportId }) {
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <Link
                     href={`/users/${c.user_id}`}
-                    className="text-sm font-bold text-slate-900 hover:text-orange-600 hover:underline dark:text-white dark:hover:text-orange-400"
+                    className="inline-block px-1 py-3 -mx-1 text-sm font-bold text-slate-900 hover:text-orange-600 hover:underline dark:text-white dark:hover:text-orange-400"
                   >
                     {c.author_name}
                   </Link>

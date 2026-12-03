@@ -817,7 +817,7 @@ function ReportRow({ report: r, busy, onStatus, onDelete }) {
           <h3 className="text-lg font-bold tracking-tight leading-snug">
             <Link
               href={`/reports/${r.id}`}
-              className="text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 transition"
+              className="inline-flex min-h-11 items-center text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 transition"
             >
               {r.title}
             </Link>

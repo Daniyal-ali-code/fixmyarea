@@ -360,13 +360,13 @@ export default async function ReportDetailPage({ params }) {
                           key={s.id}
                           href={`/users/${s.id}`}
                           title={s.name}
-                          className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-orange-400 to-rose-400 text-[11px] font-bold text-white ring-2 ring-white/80 transition hover:-translate-y-0.5 dark:ring-slate-900/60"
+                          className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-orange-400 to-rose-400 text-[11px] font-bold text-white ring-2 ring-white/80 transition hover:-translate-y-0.5 dark:ring-slate-900/60"
                         >
                           {(s.name || "?").slice(0, 1).toUpperCase()}
                         </Link>
                       ))}
                       {report.support_count > 6 && (
-                        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-500/20 text-[11px] font-bold text-slate-700 ring-2 ring-white/80 dark:text-slate-200 dark:ring-slate-900/60">
+                        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-500/20 text-[11px] font-bold text-slate-700 ring-2 ring-white/80 dark:text-slate-200 dark:ring-slate-900/60">
                           +{report.support_count - 6}
                         </span>
                       )}
@@ -376,7 +376,7 @@ export default async function ReportDetailPage({ params }) {
                       {supporters.slice(0, 3).map((s, i) => (
                         <span key={s.id}>
                           {i > 0 && ", "}
-                          <Link href={`/users/${s.id}`} className="font-semibold text-slate-700 hover:text-orange-600 hover:underline dark:text-slate-200 dark:hover:text-orange-400">
+                          <Link href={`/users/${s.id}`} className="inline-block px-1 py-3 -mx-1 font-semibold text-slate-700 hover:text-orange-600 hover:underline dark:text-slate-200 dark:hover:text-orange-400">
                             {s.name}
                           </Link>
                         </span>
@@ -410,7 +410,7 @@ export default async function ReportDetailPage({ params }) {
                   >
                     <Link
                       href={`/users/${report.user_id}`}
-                      className="hover:text-orange-600 hover:underline dark:hover:text-orange-400"
+                      className="inline-block px-1 py-3 -mx-1 hover:text-orange-600 hover:underline dark:hover:text-orange-400"
                     >
                       {report.reporter_name}
                     </Link>
