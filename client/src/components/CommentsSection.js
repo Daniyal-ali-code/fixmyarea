@@ -96,7 +96,6 @@ export default function CommentsSection({ reportId }) {
   const [deletingId, setDeletingId] = useState(null);
 
   async function load() {
-    setLoadError("");
     try {
       const res = await fetch(`/api/reports/${reportId}/comments`, {
         credentials: "include",
@@ -107,6 +106,7 @@ export default function CommentsSection({ reportId }) {
         setComments([]);
         return;
       }
+      setLoadError("");
       setComments(Array.isArray(data.comments) ? data.comments : []);
     } catch (err) {
       console.error("Load comments failed:", err);
@@ -116,8 +116,31 @@ export default function CommentsSection({ reportId }) {
   }
 
   useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/reports/${reportId}/comments`, {
+          credentials: "include",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (cancelled) return;
+        if (!res.ok) {
+          setLoadError(data.error || "Could not load comments.");
+          setComments([]);
+          return;
+        }
+        setLoadError("");
+        setComments(Array.isArray(data.comments) ? data.comments : []);
+      } catch (err) {
+        if (cancelled) return;
+        console.error("Load comments failed:", err);
+        setLoadError("Could not load comments. Check your connection and try again.");
+        setComments([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [reportId]);
 
   async function handlePost(e) {

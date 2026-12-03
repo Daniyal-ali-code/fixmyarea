@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { CheckIcon, ShareIcon } from "./ui";
 
 function LinkIcon({ className = "w-4 h-4" }) {
@@ -36,11 +36,11 @@ const pillClass =
 // device share sheet when the browser offers one.
 export default function ShareButtons({ title }) {
   const [copied, setCopied] = useState(false);
-  const [canShare, setCanShare] = useState(false);
-
-  useEffect(() => {
-    setCanShare(typeof navigator !== "undefined" && typeof navigator.share === "function");
-  }, []);
+  const canShare = useSyncExternalStore(
+    () => () => {},
+    () => typeof navigator !== "undefined" && typeof navigator.share === "function",
+    () => false
+  );
 
   function pageUrl() {
     return typeof window !== "undefined" ? window.location.href : "";

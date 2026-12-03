@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -31,11 +31,13 @@ function ResetPasswordForm() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [done, setDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
   // Keep submit disabled until React has hydrated, so a fast tap
   // cannot submit empty state before the inputs are wired up.
-  useEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [resendMessage, setResendMessage] = useState("");
   const [resending, setResending] = useState(false);
 

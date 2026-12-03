@@ -16,6 +16,8 @@ export default function NotificationsBell() {
   const [loaded, setLoaded] = useState(false);
   const ref = useRef(null);
 
+  // Used by event handlers (panel open, mark-all rollback). The
+  // polling effect below runs its own fetch so it can cancel cleanly.
   async function load() {
     try {
       const res = await fetch("/api/notifications", { credentials: "include" });
@@ -31,9 +33,28 @@ export default function NotificationsBell() {
 
   useEffect(() => {
     if (!user) return;
-    load();
-    const t = setInterval(load, 30000);
-    return () => clearInterval(t);
+    let cancelled = false;
+
+    async function poll() {
+      try {
+        const res = await fetch("/api/notifications", { credentials: "include" });
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        if (cancelled) return;
+        setItems(data.notifications || []);
+        setUnread(data.unread || 0);
+        setLoaded(true);
+      } catch {
+        // silent — the bell just stays as-is
+      }
+    }
+
+    poll();
+    const t = setInterval(poll, 30000);
+    return () => {
+      cancelled = true;
+      clearInterval(t);
+    };
   }, [user]);
 
   useEffect(() => {
