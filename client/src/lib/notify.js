@@ -13,3 +13,8 @@ export async function notify(client, { userId, type, reportId = null, actorId = 
     [userId, type, reportId, actorId, JSON.stringify(payload)]
   );
 }
+
+// Pool-based convenience wrapper for best-effort post-commit triggers.
+export async function notifyUser({ userId, type, reportId = null, actorId = null, payload = {} }) {
+  return notify(null, { userId, type, reportId, actorId, payload });
+}

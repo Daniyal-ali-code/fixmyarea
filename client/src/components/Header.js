@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
 import ThemeToggle from "./ThemeToggle";
 import NotificationsBell from "./NotificationsBell";
 import { useAuth } from "./AuthProvider";
@@ -13,40 +12,6 @@ import { PinIcon } from "./ui";
 export default function Header() {
   const router = useRouter();
   const { user, loading, logout } = useAuth();
-  const [unread, setUnread] = useState(0);
-
-  // Fetch unread count whenever the user changes and on mount.
-  useEffect(() => {
-    if (!user) {
-      setUnread(0);
-      return;
-    }
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const res = await fetch("/api/notifications?limit=1", {
-          credentials: "include",
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!cancelled) setUnread(data.unreadCount || 0);
-      } catch {
-        // silent — badge just doesn't update
-      }
-    };
-    load();
-    // Poll every 60s so the badge stays fresh without a websocket.
-    const interval = setInterval(load, 60_000);
-    // Listen for manual refresh triggers from any page (e.g. after
-    // marking a notification read on /notifications).
-    const onRefresh = () => load();
-    window.addEventListener('notifications:refresh', onRefresh);
-    return () => {
-      cancelled = true;
-      clearInterval(interval);
-      window.removeEventListener('notifications:refresh', onRefresh);
-    };
-  }, [user]);
 
   function handleLogout() {
     logout();
