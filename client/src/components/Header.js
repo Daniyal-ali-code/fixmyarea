@@ -38,12 +38,12 @@ export default function Header() {
           <span className="btn-glow flex h-10 w-10 items-center justify-center rounded-full text-white transition group-active:scale-95">
             <PinIcon className="w-5 h-5" />
           </span>
-          <span className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+          <span className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white max-[399px]:hidden">
             FixMyArea
           </span>
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <ThemeToggle />
           <NotificationsBell />
 
@@ -53,7 +53,7 @@ export default function Header() {
             <>
               <Link
                 href="/profile"
-                className="flex items-center gap-2.5 min-h-11 rounded-full pl-1 pr-3 hover:bg-white/60 dark:hover:bg-white/10 transition active:scale-95"
+                className="flex items-center gap-2.5 min-h-11 rounded-full pl-1 pr-1 sm:pr-3 hover:bg-white/60 dark:hover:bg-white/10 transition active:scale-95"
                 aria-label={`Profile of ${user.name}`}
               >
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-teal-400 text-[13px] font-bold text-white shadow">
@@ -65,9 +65,15 @@ export default function Header() {
               </Link>
               <button
                 onClick={handleLogout}
-                className="px-4 py-2 min-h-11 text-sm font-semibold rounded-full glass text-slate-800 dark:text-slate-100 hover:bg-white/70 dark:hover:bg-white/15 transition active:scale-95"
+                aria-label="Log out"
+                className="inline-flex h-11 w-11 sm:w-auto items-center justify-center gap-2 px-0 sm:px-4 text-sm font-semibold rounded-full glass text-slate-800 dark:text-slate-100 hover:bg-white/70 dark:hover:bg-white/15 transition active:scale-95"
               >
-                Logout
+                <svg className="w-5 h-5 sm:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <path d="m16 17 5-5-5-5" />
+                  <path d="M21 12H9" />
+                </svg>
+                <span className="hidden sm:inline">Logout</span>
               </button>
             </>
           ) : (
