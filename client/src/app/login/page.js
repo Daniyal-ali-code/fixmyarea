@@ -25,6 +25,11 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  // Keep submit disabled until React has hydrated, so a fast tap
+  // cannot submit empty state before the inputs are wired up.
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (!loading && user) {
@@ -165,7 +170,7 @@ export default function LoginPage() {
             </Link>
           </div>
 
-          <Button type="submit" disabled={submitting} className="w-full">
+          <Button type="submit" disabled={submitting || !mounted} className="w-full">
             {submitting ? (
               <>
                 <span className="h-4 w-4 rounded-full border-2 border-white/40 border-t-white animate-spin" aria-hidden="true" />
