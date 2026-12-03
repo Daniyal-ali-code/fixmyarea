@@ -149,7 +149,7 @@ function MetaRow({ icon, label, children }) {
         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500">
           {label}
         </p>
-        <div className="mt-0.5 text-[15px] font-medium text-slate-800 dark:text-slate-100">
+        <div className="mt-0.5 text-[15px] font-medium text-slate-800 dark:text-slate-100" suppressHydrationWarning>
           {children}
         </div>
       </div>
@@ -275,7 +275,7 @@ export default async function ReportDetailPage({ params }) {
                         </span>
                       )}
                       {report.resolved_at && (
-                        <span>Resolved on {formatDate(report.resolved_at)}</span>
+                        <span suppressHydrationWarning>Resolved on {formatDate(report.resolved_at)}</span>
                       )}
                     </div>
                   </div>
