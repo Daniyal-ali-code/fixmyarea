@@ -164,12 +164,12 @@ export default function ProfilePage() {
                   {isAdmin ? "Admin" : "Citizen"}
                 </span>
               </div>
-              <div className="flex flex-wrap gap-2 shrink-0">
-                <Link href="/reports/new" className={btnPrimary}>
+              <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:shrink-0">
+                <Link href="/reports/new" className={`${btnPrimary} flex-1 justify-center sm:flex-none`}>
                   <PinIcon className="w-4 h-4" />
                   Report an Issue
                 </Link>
-                <Link href={isAdmin ? "/admin" : "/dashboard"} className={btnSecondary}>
+                <Link href={isAdmin ? "/admin" : "/dashboard"} className={`${btnSecondary} flex-1 justify-center sm:flex-none`}>
                   {isAdmin ? "Admin Console" : "My Dashboard"}
                 </Link>
               </div>
