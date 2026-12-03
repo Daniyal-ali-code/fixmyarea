@@ -292,6 +292,21 @@ export default function NewReportPage() {
       const newReportId = data.report.id;
 
       if (photos.length > 0) {
+        // Roll back the just-created report if its photos cannot be
+        // saved, so a failed submit leaves no photo-less orphan and
+        // the citizen can simply retry.
+        const rollback = async () => {
+          try {
+            const delRes = await fetch(`/api/reports/${newReportId}`, {
+              method: "DELETE",
+              credentials: "include",
+            });
+            return delRes.ok;
+          } catch {
+            return false;
+          }
+        };
+
         try {
           const imgForm = new FormData();
           photos.forEach((p) => imgForm.append("images", p));
@@ -304,17 +319,23 @@ export default function NewReportPage() {
 
           if (!imgRes.ok) {
             const imgData = await imgRes.json().catch(() => ({}));
+            const rolledBack = await rollback();
             setError(
-              imgData.error ||
-                "Report saved, but the photo upload failed. Please add photos from the report page."
+              rolledBack
+                ? imgData.error ||
+                    "The photo upload failed, so the report was not saved. Please try again."
+                : "Report saved, but the photo upload failed. Please add photos from the report page."
             );
             setSubmitting(false);
             return;
           }
         } catch (imgErr) {
           console.error("Image upload error:", imgErr);
+          const rolledBack = await rollback();
           setError(
-            "Report saved, but the photo upload failed. Please add photos from the report page."
+            rolledBack
+              ? "The photo upload failed, so the report was not saved. Please try again."
+              : "Report saved, but the photo upload failed. Please add photos from the report page."
           );
           setSubmitting(false);
           return;
