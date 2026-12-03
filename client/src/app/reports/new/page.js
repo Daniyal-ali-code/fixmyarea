@@ -322,8 +322,7 @@ export default function NewReportPage() {
             const rolledBack = await rollback();
             setError(
               rolledBack
-                ? imgData.error ||
-                    "The photo upload failed, so the report was not saved. Please try again."
+                ? `${imgData.error || "The photo upload failed"} — your report was not saved. Please try again.`
                 : "Report saved, but the photo upload failed. Please add photos from the report page."
             );
             setSubmitting(false);
@@ -334,7 +333,7 @@ export default function NewReportPage() {
           const rolledBack = await rollback();
           setError(
             rolledBack
-              ? "The photo upload failed, so the report was not saved. Please try again."
+              ? "The photo upload failed — your report was not saved. Please try again."
               : "Report saved, but the photo upload failed. Please add photos from the report page."
           );
           setSubmitting(false);
