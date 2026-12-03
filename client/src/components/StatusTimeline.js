@@ -97,7 +97,7 @@ export default function StatusTimeline({ report, history = [] }) {
                     )}
                   </p>
                   {entry ? (
-                    <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5" suppressHydrationWarning>
                       {formatDate(entry.at)} · {timeAgo(entry.at)}
                     </p>
                   ) : (

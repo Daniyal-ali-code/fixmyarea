@@ -67,7 +67,7 @@ export default function ReportCard({ report }) {
         <span className="absolute top-3 right-3 rounded-full bg-black/30 backdrop-blur-md px-2.5 py-1 text-[11px] font-semibold text-white">
           {report.category_name}
         </span>
-        <span className="absolute bottom-3 right-3 text-[11px] font-medium text-white/90">
+        <span className="absolute bottom-3 right-3 text-[11px] font-medium text-white/90" suppressHydrationWarning>
           {timeAgo(report.created_at)}
         </span>
       </div>

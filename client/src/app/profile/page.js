@@ -293,7 +293,7 @@ export default function ProfilePage() {
                           </span>
                         )}
                       </span>
-                      <span className="shrink-0 text-xs text-slate-400 dark:text-slate-500">
+                      <span className="shrink-0 text-xs text-slate-400 dark:text-slate-500" suppressHydrationWarning>
                         {timeAgo(n.created_at)}
                       </span>
                     </Link>

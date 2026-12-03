@@ -231,7 +231,7 @@ export default function CommentsSection({ reportId }) {
                       You
                     </span>
                   )}
-                  <span className="text-xs text-slate-400 dark:text-slate-500">
+                  <span className="text-xs text-slate-400 dark:text-slate-500" suppressHydrationWarning>
                     {timeAgo(c.created_at)}
                   </span>
                 </div>
