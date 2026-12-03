@@ -90,6 +90,7 @@ export default function NotificationsBell() {
     }
     if (n.type === "comment") return "New comment on your report";
     if (n.type === "support") return "Someone supported your report";
+    if (n.type === "new_report") return "New report filed";
     return "Update on your report";
   }
 
@@ -181,6 +182,13 @@ export default function NotificationsBell() {
               ))}
             </ul>
           )}
+          <Link
+            href="/notifications"
+            onClick={() => setOpen(false)}
+            className="mt-1 flex min-h-11 items-center justify-center rounded-2xl text-sm font-semibold text-orange-600 transition hover:bg-white/60 active:scale-95 dark:text-orange-400 dark:hover:bg-white/10"
+          >
+            View all notifications
+          </Link>
         </div>
       )}
     </div>

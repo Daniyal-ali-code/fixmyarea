@@ -115,7 +115,7 @@ CREATE INDEX IF NOT EXISTS idx_comments_user ON comments (user_id);
 CREATE TABLE IF NOT EXISTS notifications (
   id         SERIAL PRIMARY KEY,
   user_id    INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  type       VARCHAR(30) NOT NULL CHECK (type IN ('status_changed', 'comment', 'support')),
+  type       VARCHAR(30) NOT NULL CHECK (type IN ('status_changed', 'comment', 'support', 'new_report')),
   report_id  INT REFERENCES reports(id) ON DELETE CASCADE,
   actor_id   INT REFERENCES users(id) ON DELETE SET NULL,
   payload    JSONB NOT NULL DEFAULT '{}'::jsonb,

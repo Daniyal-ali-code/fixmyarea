@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import { query, withTransaction } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
-import { createNotification } from '@/lib/notifications.service';
+import { notifyUser } from '@/lib/notify';
 import { parseIdParam, parseJsonBody, VALID_STATUSES } from '@/lib/http';
 import { deleteFromBucket, uploadToBucket } from '@/lib/storage';
 import { notify } from '@/lib/notify';
@@ -199,21 +199,15 @@ export async function PATCH(request, { params }) {
     // Best-effort notification for the report's owner. Never break the
     // status change if this fails.
     try {
-      const statusLabels = {
-        reported: 'Reported',
-        under_review: 'Under Review',
-        in_progress: 'In Progress',
-        resolved: 'Resolved',
-      };
-      const label = statusLabels[status] || status;
-      await createNotification({
+      await notifyUser({
         userId: updated.user_id,
+        actorId: user.id,
         reportId: updated.id,
-        type: `status_${status}`,
-        message: `Your report "${updated.title}" was marked ${label}.`,
+        type: 'status_changed',
+        payload: { old_status: oldStatus, new_status: status },
       });
     } catch (notifErr) {
-      console.error('createNotification after status change failed:', notifErr);
+      console.error('notifyUser after status change failed:', notifErr);
     }
 
     return NextResponse.json({

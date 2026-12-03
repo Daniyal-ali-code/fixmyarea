@@ -241,9 +241,12 @@ export default function CommentsSection({ reportId }) {
               <Avatar name={c.author_name} />
               <div className="min-w-0 flex-1 rounded-[1.25rem] rounded-tl-md bg-white/45 dark:bg-white/[0.06] border border-white/50 dark:border-white/10 px-4 py-3">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="text-sm font-bold text-slate-900 dark:text-white">
+                  <Link
+                    href={`/users/${c.user_id}`}
+                    className="text-sm font-bold text-slate-900 hover:text-orange-600 hover:underline dark:text-white dark:hover:text-orange-400"
+                  >
                     {c.author_name}
-                  </span>
+                  </Link>
                   {c.author_role === "admin" && (
                     <span className="rounded-full bg-orange-500/15 border border-orange-500/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-300">
                       Admin

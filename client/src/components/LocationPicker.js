@@ -61,7 +61,7 @@ export default function LocationPicker({ latitude, longitude, onPick }) {
 
   return (
     <div className="glass relative rounded-[1.75rem] p-2">
-      <div className="overflow-hidden rounded-[1.3rem]">
+      <div className="isolate overflow-hidden rounded-[1.3rem]">
         <MapContainer
           center={center}
           zoom={zoom}

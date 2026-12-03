@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { query, withTransaction } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
-import { createNotification } from '@/lib/notifications.service';
+import { notifyUser } from '@/lib/notify';
 import { computePriority } from '@/lib/priority.service';
 import { parseIdParam } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -116,15 +116,15 @@ export async function POST(request, { params }) {
           [reportId]
         );
         if (report.rows.length > 0 && report.rows[0].user_id !== user.id) {
-          await createNotification({
+          await notifyUser({
             userId: report.rows[0].user_id,
+            actorId: user.id,
             reportId,
             type: 'support',
-            message: `${user.name} supports your report "${report.rows[0].title}".`,
           });
         }
       } catch (notifErr) {
-        console.error('createNotification after support failed:', notifErr);
+        console.error('notifyUser after support failed:', notifErr);
       }
     }
 

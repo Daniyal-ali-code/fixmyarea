@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { query, withTransaction } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
-import { createNotification } from '@/lib/notifications.service';
+import { notifyUser } from '@/lib/notify';
 import { findDuplicates } from '@/lib/duplicate.service';
 import { computePriority } from '@/lib/priority.service';
 import { parseJsonBody, parsePagination, VALID_STATUSES } from '@/lib/http';
@@ -213,15 +213,15 @@ export async function POST(request) {
       const admins = await query("SELECT id FROM users WHERE role = 'admin'");
       for (const admin of admins.rows) {
         try {
-          await createNotification({
+          await notifyUser({
             userId: admin.id,
+            actorId: user.id,
             reportId: report.id,
             type: 'new_report',
-            message: `${user.name || 'A user'} reported "${report.title}".`,
           });
         } catch (notifErr) {
           console.error(
-            `createNotification for admin ${admin.id} failed:`,
+            `notifyUser for admin ${admin.id} failed:`,
             notifErr
           );
         }

@@ -48,7 +48,7 @@ export default function ReportsMap({ reports = [] }) {
 
   return (
     <div className="glass rounded-[1.75rem] p-2">
-      <div className="map-home overflow-hidden rounded-[1.3rem]">
+      <div className="map-home isolate overflow-hidden rounded-[1.3rem]">
         <MapContainer
           center={[24.8607, 67.0011]}
           zoom={12}

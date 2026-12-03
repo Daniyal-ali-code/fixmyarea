@@ -165,10 +165,12 @@ export default async function ReportDetailPage({ params }) {
     notFound();
   }
 
-  const [history, images] = await Promise.all([
+  const [history, images, supportersData] = await Promise.all([
     getStatusHistory(id),
     getImages(id),
+    getSupporters(id).catch(() => ({ supporters: [], total: 0 })),
   ]);
+  const supporters = supportersData.supporters || [];
 
   const isResolved = report.status === "resolved";
   const hasResolutionProof =
@@ -350,6 +352,39 @@ export default async function ReportDetailPage({ params }) {
                     </div>
                   </>
                 )}
+                {supporters.length > 0 && (
+                  <div className="mt-5 border-t border-white/40 pt-4 dark:border-white/[0.07]">
+                    <div className="flex items-center justify-center -space-x-2">
+                      {supporters.slice(0, 6).map((s) => (
+                        <Link
+                          key={s.id}
+                          href={`/users/${s.id}`}
+                          title={s.name}
+                          className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-orange-400 to-rose-400 text-[11px] font-bold text-white ring-2 ring-white/80 transition hover:-translate-y-0.5 dark:ring-slate-900/60"
+                        >
+                          {(s.name || "?").slice(0, 1).toUpperCase()}
+                        </Link>
+                      ))}
+                      {report.support_count > 6 && (
+                        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-500/20 text-[11px] font-bold text-slate-700 ring-2 ring-white/80 dark:text-slate-200 dark:ring-slate-900/60">
+                          +{report.support_count - 6}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-2 text-[13px] text-slate-500 dark:text-slate-400">
+                      Supported by{" "}
+                      {supporters.slice(0, 3).map((s, i) => (
+                        <span key={s.id}>
+                          {i > 0 && ", "}
+                          <Link href={`/users/${s.id}`} className="font-semibold text-slate-700 hover:text-orange-600 hover:underline dark:text-slate-200 dark:hover:text-orange-400">
+                            {s.name}
+                          </Link>
+                        </span>
+                      ))}
+                      {report.support_count > 3 && ` and ${report.support_count - 3} more`}
+                    </p>
+                  </div>
+                )}
               </section>
             </Reveal>
 
@@ -373,7 +408,12 @@ export default async function ReportDetailPage({ params }) {
                     }
                     label="Reported by"
                   >
-                    {report.reporter_name}
+                    <Link
+                      href={`/users/${report.user_id}`}
+                      className="hover:text-orange-600 hover:underline dark:hover:text-orange-400"
+                    >
+                      {report.reporter_name}
+                    </Link>
                   </MetaRow>
                   <MetaRow icon={<CalendarIcon />} label="Reported on">
                     {formatDate(report.created_at)}

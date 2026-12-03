@@ -66,7 +66,7 @@ export default function HomeMapSection() {
 
   return (
     <div className="glass-card overflow-hidden p-1.5">
-      <div className="overflow-hidden rounded-[1.4rem]">
+      <div className="isolate overflow-hidden rounded-[1.4rem]">
         <ReportsMap reports={reports} />
       </div>
     </div>

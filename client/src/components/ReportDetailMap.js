@@ -44,7 +44,7 @@ export default function ReportDetailMap({ report }) {
 
   return (
     <div className="glass rounded-[1.75rem] p-2">
-      <div className="overflow-hidden rounded-[1.3rem]">
+      <div className="isolate overflow-hidden rounded-[1.3rem]">
         <MapContainer
           center={[lat, lng]}
           zoom={16}
