@@ -18,7 +18,10 @@ const nextConfig = {
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org",
+      // img-src also allows the Supabase Storage host (report and
+      // resolution photos are public bucket URLs) and picsum (demo
+      // seed photos). blob: covers local upload previews.
+      "img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.supabase.co https://picsum.photos https://fastly.picsum.photos",
       "connect-src 'self'",
       "font-src 'self'",
       "frame-ancestors 'none'",
