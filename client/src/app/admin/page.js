@@ -345,7 +345,34 @@ export default function AdminPage() {
     );
   }
 
-  if (!user || user.role !== "admin") return null;
+  if (!user || user.role !== "admin") {
+    return (
+      <main>
+        <div className="max-w-xl mx-auto px-4 pt-16 pb-10">
+          <div className="glass-card p-10 text-center">
+            <span className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-400">
+              <PinIcon className="w-7 h-7" />
+            </span>
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              Admins only
+            </h1>
+            <p className="mt-2 text-slate-600 dark:text-slate-300">
+              This console is for the FixMyArea admin team. Your reports and
+              their progress live on your dashboard.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Link href="/dashboard" className={btnPrimary}>
+                My reports
+              </Link>
+              <Link href="/reports" className={btnGhost}>
+                Browse reports
+              </Link>
+            </div>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   const summary = analytics?.summary;
 
