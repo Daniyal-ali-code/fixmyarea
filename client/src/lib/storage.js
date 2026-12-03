@@ -27,10 +27,29 @@ function getSupabase() {
 
 // Upload a buffer to the bucket and return its public URL, which is
 // what gets stored in report_images.url / reports.resolution_image_url.
+// Bounded by a timeout: an unreachable storage host must surface a
+// clear error, never hang the request (and the user's form) forever.
+const UPLOAD_TIMEOUT_MS = 20000;
+
+function withTimeout(promise, ms, label) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`${label} timed out after ${Math.round(ms / 1000)}s — storage is unreachable, please try again`)),
+      ms
+    );
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 export async function uploadToBucket(path, buffer, contentType) {
-  const { error } = await getSupabase()
-    .storage.from(REPORT_IMAGES_BUCKET)
-    .upload(path, buffer, { contentType, upsert: false });
+  const { error } = await withTimeout(
+    getSupabase()
+      .storage.from(REPORT_IMAGES_BUCKET)
+      .upload(path, buffer, { contentType, upsert: false }),
+    UPLOAD_TIMEOUT_MS,
+    'Photo upload'
+  );
   if (error) {
     throw new Error(`Supabase Storage upload failed: ${error.message}`);
   }
