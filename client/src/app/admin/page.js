@@ -90,11 +90,9 @@ export default function AdminPage() {
     if (authLoading) return;
     if (!user) {
       router.push("/login");
-      return;
     }
-    if (user.role !== "admin") {
-      router.push("/");
-    }
+    // Signed-in non-admins stay and see the "Admins only" card below
+    // instead of a blank page followed by a surprise redirect.
   }, [user, authLoading, router]);
 
   async function refreshAnalytics() {
