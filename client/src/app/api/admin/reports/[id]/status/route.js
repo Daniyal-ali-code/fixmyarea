@@ -5,6 +5,7 @@ import { getUserFromRequest } from '@/lib/auth';
 import { createNotification } from '@/lib/notifications.service';
 import { parseIdParam, parseJsonBody, VALID_STATUSES } from '@/lib/http';
 import { deleteFromBucket, uploadToBucket } from '@/lib/storage';
+import { notify } from '@/lib/notify';
 import {
   ALLOWED_IMAGE_TYPES,
   MAX_IMAGE_BYTES,
@@ -165,6 +166,14 @@ export async function PATCH(request, { params }) {
            VALUES ($1, $2, $3, $4, $5)`,
           [reportId, oldStatus, status, user.id, resolutionNote]
         );
+
+        await notify(client, {
+          userId: existing.rows[0].user_id,
+          type: 'status_changed',
+          reportId,
+          actorId: user.id,
+          payload: { old_status: oldStatus, new_status: status },
+        });
 
         return rows[0];
       });

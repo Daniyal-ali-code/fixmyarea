@@ -5,6 +5,7 @@ import { createNotification } from '@/lib/notifications.service';
 import { computePriority } from '@/lib/priority.service';
 import { parseIdParam } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { notify } from '@/lib/notify';
 
 export async function GET(request, { params }) {
   try {
@@ -76,7 +77,15 @@ export async function POST(request, { params }) {
          ON CONFLICT (user_id, report_id) DO NOTHING RETURNING 1`,
         [user.id, reportId]
       );
-      if (inserted.rows.length > 0) return true;
+      if (inserted.rows.length > 0) {
+        await notify(client, {
+          userId: exists.rows[0].user_id,
+          type: 'support',
+          reportId,
+          actorId: user.id,
+        });
+        return true;
+      }
       await client.query(
         'DELETE FROM supports WHERE user_id = $1 AND report_id = $2',
         [user.id, reportId]
