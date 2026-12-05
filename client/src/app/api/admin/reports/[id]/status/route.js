@@ -1,13 +1,12 @@
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
-import { query, withTransaction } from '@/lib/db';
+import { query, withTransaction, logDbError } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 import { notifyUser } from '@/lib/notify';
 import { parseIdParam, parseJsonBody, VALID_STATUSES } from '@/lib/http';
 import { deleteFromBucket, uploadToBucket } from '@/lib/storage';
 import { notify } from '@/lib/notify';
-import {
-  ALLOWED_IMAGE_TYPES,
+import { ALLOWED_IMAGE_TYPES,
   MAX_IMAGE_BYTES,
   extensionForImage,
 } from '@/lib/upload';
@@ -207,7 +206,7 @@ export async function PATCH(request, { params }) {
         payload: { old_status: oldStatus, new_status: status },
       });
     } catch (notifErr) {
-      console.error('notifyUser after status change failed:', notifErr);
+      logDbError('notifyUser after status change failed', notifErr);
     }
 
     return NextResponse.json({
@@ -216,7 +215,7 @@ export async function PATCH(request, { params }) {
       new_status: status,
     });
   } catch (err) {
-    console.error('admin.updateStatus error:', err);
+    logDbError('admin.updateStatus', err);
     return NextResponse.json({ error: 'Failed to update status' }, { status: 500 });
   }
 }

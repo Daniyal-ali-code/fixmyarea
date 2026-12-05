@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { query } from '@/lib/db';
+import { query, logDbError } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 import { parseIdParam, parseJsonBody } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -31,7 +31,7 @@ export async function GET(request, { params }) {
     );
     return NextResponse.json({ comments: rows });
   } catch (err) {
-    console.error('listComments error:', err);
+    logDbError('listComments', err);
     return NextResponse.json({ error: 'Failed to fetch comments' }, { status: 500 });
   }
 }
@@ -87,7 +87,7 @@ export async function POST(request, { params }) {
     const created = await query(`${COMMENT_SELECT} WHERE c.id = $1`, [rows[0].id]);
     return NextResponse.json({ comment: created.rows[0] }, { status: 201 });
   } catch (err) {
-    console.error('createComment error:', err);
+    logDbError('createComment', err);
     return NextResponse.json({ error: 'Failed to post comment' }, { status: 500 });
   }
 }

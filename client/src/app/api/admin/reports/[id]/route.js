@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { query } from '@/lib/db';
+import { query, logDbError } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 import { parseIdParam } from '@/lib/http';
 import { deleteByUrl } from '@/lib/storage';
@@ -49,7 +49,7 @@ export async function DELETE(request, { params }) {
 
     return NextResponse.json({ deleted: true, id: reportId });
   } catch (err) {
-    console.error('admin.deleteReport error:', err);
+    logDbError('admin.deleteReport', err);
     return NextResponse.json({ error: 'Failed to delete report' }, { status: 500 });
   }
 }

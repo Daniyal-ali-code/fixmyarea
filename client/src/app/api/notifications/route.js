@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { query } from '@/lib/db';
+import { query, logDbError } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 import { parseJsonBody } from '@/lib/http';
 
@@ -32,7 +32,7 @@ export async function GET(request) {
       unread: unread.rows[0].count,
     });
   } catch (err) {
-    console.error('listNotifications error:', err);
+    logDbError('listNotifications', err);
     return NextResponse.json({ error: 'Failed to fetch notifications' }, { status: 500 });
   }
 }
@@ -68,7 +68,7 @@ export async function PATCH(request) {
     );
     return NextResponse.json({ updated: true });
   } catch (err) {
-    console.error('markNotificationsRead error:', err);
+    logDbError('markNotificationsRead', err);
     return NextResponse.json({ error: 'Failed to update notifications' }, { status: 500 });
   }
 }

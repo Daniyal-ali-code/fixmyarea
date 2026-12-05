@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { query } from '@/lib/db';
+import { query, logDbError } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 import { parseIdParam } from '@/lib/http';
 
@@ -32,7 +32,7 @@ export async function DELETE(request, { params }) {
     await query('DELETE FROM comments WHERE id = $1', [commentId]);
     return NextResponse.json({ deleted: true });
   } catch (err) {
-    console.error('deleteComment error:', err);
+    logDbError('deleteComment', err);
     return NextResponse.json({ error: 'Failed to delete comment' }, { status: 500 });
   }
 }

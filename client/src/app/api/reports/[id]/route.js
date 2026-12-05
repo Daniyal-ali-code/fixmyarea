@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { query } from '@/lib/db';
+import { query, logDbError } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 import { parseIdParam } from '@/lib/http';
 import { deleteByUrl } from '@/lib/storage';
@@ -50,7 +50,7 @@ export async function GET(request, { params }) {
       );
       statusHistory = history.rows;
     } catch (historyErr) {
-      console.error('status_history lookup failed:', historyErr);
+      logDbError('status_history lookup failed', historyErr);
     }
 
     return NextResponse.json({
@@ -59,7 +59,7 @@ export async function GET(request, { params }) {
       status_history: statusHistory,
     });
   } catch (err) {
-    console.error('getReport error:', err);
+    logDbError('getReport', err);
     return NextResponse.json({ error: 'Failed to fetch report' }, { status: 500 });
   }
 }
@@ -101,7 +101,7 @@ export async function DELETE(request, { params }) {
 
     return NextResponse.json({ success: true });
   } catch (err) {
-    console.error('deleteReport error:', err);
+    logDbError('deleteReport', err);
     return NextResponse.json({ error: 'Failed to delete report' }, { status: 500 });
   }
 }

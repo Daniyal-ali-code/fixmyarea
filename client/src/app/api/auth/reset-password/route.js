@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcrypt';
-import { query, withTransaction } from '@/lib/db';
+import { query, withTransaction, logDbError } from '@/lib/db';
 import { parseJsonBody } from '@/lib/http';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
-import {
-  hashOtp,
+import { hashOtp,
   hashesEqual,
   isWellFormedOtp,
   OTP_MAX_ATTEMPTS,
@@ -111,7 +110,7 @@ export async function POST(request) {
 
     return NextResponse.json({ message: 'Password reset successfully' });
   } catch (err) {
-    console.error('reset-password error:', err);
+    logDbError('reset-password', err);
     return NextResponse.json({ error: 'Failed to reset password' }, { status: 500 });
   }
 }

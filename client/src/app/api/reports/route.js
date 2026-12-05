@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { query, withTransaction } from '@/lib/db';
+import { query, withTransaction, logDbError } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 import { notifyUser } from '@/lib/notify';
 import { findDuplicates } from '@/lib/duplicate.service';
@@ -90,7 +90,7 @@ export async function GET(request) {
 
     return NextResponse.json({ reports: listResult.rows, total: totalResult.rows[0].total });
   } catch (err) {
-    console.error('listReports error:', err);
+    logDbError('listReports', err);
     return NextResponse.json({ error: 'Failed to list reports' }, { status: 500 });
   }
 }
@@ -205,7 +205,7 @@ export async function POST(request) {
       // Best effort: the report is already saved; a failed recompute
       // must not turn this into a 500 (the client would retry and
       // create a duplicate).
-      console.error('computePriority after create failed:', priorityErr);
+      logDbError('computePriority after create failed', priorityErr);
     }
 
     // Notify all admins about the new report (best-effort per admin).
@@ -220,14 +220,11 @@ export async function POST(request) {
             type: 'new_report',
           });
         } catch (notifErr) {
-          console.error(
-            `notifyUser for admin ${admin.id} failed:`,
-            notifErr
-          );
+          logDbError(`notifyUser admin=${admin.id}`, notifErr);
         }
       }
     } catch (adminListErr) {
-      console.error('Could not list admins for notification:', adminListErr);
+      logDbError('Could not list admins for notification', adminListErr);
     }
 
     return NextResponse.json(
@@ -235,7 +232,7 @@ export async function POST(request) {
       { status: 201 }
     );
   } catch (err) {
-    console.error('createReport error:', err);
+    logDbError('createReport', err);
     return NextResponse.json({ error: 'Failed to create report' }, { status: 500 });
   }
 }

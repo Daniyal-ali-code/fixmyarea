@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server';
-import { query, withTransaction } from '@/lib/db';
+import { query, withTransaction, logDbError } from '@/lib/db';
 import { parseJsonBody } from '@/lib/http';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
-import {
-  hashOtp,
+import { hashOtp,
   hashesEqual,
   isWellFormedOtp,
   OTP_MAX_ATTEMPTS,
@@ -94,7 +93,7 @@ export async function POST(request) {
 
     return NextResponse.json({ message: 'Code verified' });
   } catch (err) {
-    console.error('verify-reset-otp error:', err);
+    logDbError('verify-reset-otp', err);
     return NextResponse.json({ error: 'Failed to verify code' }, { status: 500 });
   }
 }

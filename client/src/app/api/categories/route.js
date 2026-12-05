@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { query } from '@/lib/db';
+import { query, logDbError } from '@/lib/db';
 
 export async function GET() {
   try {
@@ -8,7 +8,7 @@ export async function GET() {
     );
     return NextResponse.json({ categories: rows });
   } catch (err) {
-    console.error('listCategories error:', err);
+    logDbError('listCategories', err);
     return NextResponse.json({ error: 'Failed to list categories' }, { status: 500 });
   }
 }

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { query, withTransaction } from '@/lib/db';
+import { query, withTransaction, logDbError } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 import { notifyUser } from '@/lib/notify';
 import { computePriority } from '@/lib/priority.service';
@@ -27,7 +27,7 @@ export async function GET(request, { params }) {
 
     return NextResponse.json({ supported: rows.length > 0 });
   } catch (err) {
-    console.error('getSupport error:', err);
+    logDbError('getSupport', err);
     return NextResponse.json({ error: 'Failed to fetch support status' }, { status: 500 });
   }
 }
@@ -98,7 +98,7 @@ export async function POST(request, { params }) {
     } catch (priorityErr) {
       // Best effort: the toggle already committed; a failed recompute
       // must not turn this into a 500 (the client would retry and flip).
-      console.error('computePriority after support toggle failed:', priorityErr);
+      logDbError('computePriority after support toggle failed', priorityErr);
     }
 
     const count = await query(
@@ -124,13 +124,13 @@ export async function POST(request, { params }) {
           });
         }
       } catch (notifErr) {
-        console.error('notifyUser after support failed:', notifErr);
+        logDbError('notifyUser after support failed', notifErr);
       }
     }
 
     return NextResponse.json({ supported, support_count: count.rows[0].n });
   } catch (err) {
-    console.error('toggleSupport error:', err);
+    logDbError('toggleSupport', err);
     return NextResponse.json({ error: 'Failed to toggle support' }, { status: 500 });
   }
 }

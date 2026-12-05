@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { query } from '@/lib/db';
+import { query, logDbError } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 
 export async function GET(request) {
@@ -20,7 +20,7 @@ export async function GET(request) {
 
     return NextResponse.json({ user: rows[0] });
   } catch (err) {
-    console.error('me error:', err);
+    logDbError('me', err);
     return NextResponse.json({ error: 'Failed to fetch profile' }, { status: 500 });
   }
 }

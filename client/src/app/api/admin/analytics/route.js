@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { query } from '@/lib/db';
+import { query, logDbError } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 
 // Admin analytics: resolution speed, category performance, the
@@ -103,7 +103,7 @@ export async function GET(request) {
       by_severity: severity.rows,
     });
   } catch (err) {
-    console.error('getAnalytics error:', err);
+    logDbError('getAnalytics', err);
     return NextResponse.json({ error: 'Failed to fetch analytics' }, { status: 500 });
   }
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
-import { query } from "@/lib/db";
+import { query, logDbError } from "@/lib/db";
 import { getUserFromRequest } from "@/lib/auth";
 import { parseIdParam } from "@/lib/http";
 import { deleteFromBucket, uploadToBucket } from "@/lib/storage";
@@ -178,10 +178,10 @@ export async function POST(request, { params }) {
       try {
         await query("DELETE FROM report_images WHERE id = ANY($1)", [savedRows]);
       } catch (dbErr) {
-        console.error("Image upload rollback: failed to delete rows", savedRows, dbErr);
+        logDbError(`uploadImages rollback rows=${savedRows.join(',')}`, dbErr);
       }
     }
-    console.error("Image upload error:", err);
+    logDbError('uploadImages', err);
     return NextResponse.json(
       { error: "Failed to upload images" },
       { status: 500 }

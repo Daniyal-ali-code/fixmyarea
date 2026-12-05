@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcrypt';
-import { query } from '@/lib/db';
+import { query, logDbError } from '@/lib/db';
 import { jsonWithAuthCookie } from '@/lib/auth';
 import { parseJsonBody } from '@/lib/http';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
@@ -63,7 +63,7 @@ export async function POST(request) {
 
     return jsonWithAuthCookie({ user: safeUser }, safeUser);
   } catch (err) {
-    console.error('login error:', err);
+    logDbError('login', err);
     return NextResponse.json({ error: 'Login failed' }, { status: 500 });
   }
 }

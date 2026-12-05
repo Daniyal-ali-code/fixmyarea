@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { query } from '@/lib/db';
+import { query, logDbError } from '@/lib/db';
 
 const DAYS = 30;
 
@@ -68,7 +68,7 @@ export async function GET() {
       top_supported: topSupported.rows,
     });
   } catch (err) {
-    console.error('getStats error:', err);
+    logDbError('getStats', err);
     return NextResponse.json({ error: 'Failed to fetch stats' }, { status: 500 });
   }
 }

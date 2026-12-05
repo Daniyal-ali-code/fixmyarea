@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { query } from '@/lib/db';
+import { query, logDbError } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 import { parsePagination } from '@/lib/http';
 
@@ -42,7 +42,7 @@ export async function GET(request) {
     ]);
     return NextResponse.json({ reports: listResult.rows, total: totalResult.rows[0].total });
   } catch (err) {
-    console.error('admin.listAllReports error:', err);
+    logDbError('admin.listAllReports', err);
     return NextResponse.json({ error: 'Failed to list reports' }, { status: 500 });
   }
 }

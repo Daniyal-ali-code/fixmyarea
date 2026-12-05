@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { query } from '@/lib/db';
+import { query, logDbError } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 
 // The signed-in citizen's profile: impact stats, their reports, the
@@ -77,7 +77,7 @@ export async function GET(request) {
       activity: activity.rows,
     });
   } catch (err) {
-    console.error('getProfile error:', err);
+    logDbError('getProfile', err);
     return NextResponse.json({ error: 'Failed to fetch profile' }, { status: 500 });
   }
 }

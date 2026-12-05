@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { query } from '@/lib/db';
+import { query, logDbError } from '@/lib/db';
 import { parseIdParam } from '@/lib/http';
 
 export async function GET(request, { params }) {
@@ -56,7 +56,7 @@ export async function GET(request, { params }) {
       reports: reportsRes.rows,
     });
   } catch (err) {
-    console.error('getPublicUser error:', err);
+    logDbError('getPublicUser', err);
     return NextResponse.json({ error: 'Failed to fetch user' }, { status: 500 });
   }
 }

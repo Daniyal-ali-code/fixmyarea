@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { query, withTransaction } from '@/lib/db';
+import { query, withTransaction, logDbError } from '@/lib/db';
 import { parseJsonBody } from '@/lib/http';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { generateOtp, OTP_RESEND_COOLDOWN_MS } from '@/lib/otp';
@@ -86,7 +86,7 @@ export async function POST(request) {
       try {
         await sendOtpEmail({ to: email, otp });
       } catch (sendErr) {
-        console.error('reset OTP email send error:', sendErr);
+        logDbError('reset OTP email send', sendErr);
         return NextResponse.json(
           { error: 'Failed to send the reset code. Please try again later.' },
           { status: 503 }
@@ -96,7 +96,7 @@ export async function POST(request) {
 
     return NextResponse.json({ message: GENERIC_MESSAGE });
   } catch (err) {
-    console.error('forgot-password error:', err);
+    logDbError('forgot-password', err);
     return NextResponse.json({ error: 'Failed to process request' }, { status: 500 });
   }
 }
