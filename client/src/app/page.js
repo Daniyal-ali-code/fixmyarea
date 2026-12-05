@@ -16,7 +16,14 @@ import {
   CameraIcon,
   CheckIcon,
 } from "@/components/ui";
-import { query } from "@/lib/db";
+import { query, logDbError } from "@/lib/db";
+
+// The home page reads live reports and stats from the database on
+// every request. Without this it is prerendered at build time —
+// baking in whatever the database returned during the build
+// (including a "Could not load reports" error state if the DB was
+// unreachable then) and serving it forever.
+export const dynamic = "force-dynamic";
 
 const REPORT_SELECT = `
   SELECT
@@ -41,7 +48,7 @@ async function RecentReports() {
     );
     reports = rows;
   } catch (err) {
-    console.error("Failed to load reports:", err);
+    logDbError("home.recentReports", err);
     loadError = true;
   }
 
@@ -78,7 +85,7 @@ async function HeroStats() {
       rate: total === 0 ? 0 : Math.round((resolved / total) * 100),
     };
   } catch (err) {
-    console.error("Failed to load hero stats:", err);
+    logDbError("home.heroStats", err);
   }
 
   const items = [
