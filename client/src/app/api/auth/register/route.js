@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcrypt';
-import { query } from '@/lib/db';
+import { query, logDbError } from '@/lib/db';
 import { jsonWithAuthCookie } from '@/lib/auth';
 import { parseJsonBody } from '@/lib/http';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
@@ -54,7 +54,10 @@ export async function POST(request) {
 
     const existing = await query('SELECT id FROM users WHERE email = $1', [email]);
     if (existing.rows.length > 0) {
-      return NextResponse.json({ error: 'Email already registered' }, { status: 409 });
+      return NextResponse.json(
+        { error: 'An account with this email already exists. Try signing in.' },
+        { status: 409 }
+      );
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
@@ -69,7 +72,10 @@ export async function POST(request) {
       ));
     } catch (insertErr) {
       if (insertErr.code === '23505') {
-        return NextResponse.json({ error: 'Email already registered' }, { status: 409 });
+        return NextResponse.json(
+          { error: 'An account with this email already exists. Try signing in.' },
+          { status: 409 }
+        );
       }
       throw insertErr;
     }
@@ -78,7 +84,7 @@ export async function POST(request) {
 
     return jsonWithAuthCookie({ user }, user, 201);
   } catch (err) {
-    console.error('register error:', err);
+    logDbError('register', err);
     return NextResponse.json({ error: 'Registration failed' }, { status: 500 });
   }
 }
