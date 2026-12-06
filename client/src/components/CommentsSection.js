@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "./AuthProvider";
+import ConfirmModal from "./ConfirmModal";
 import {
   Alert,
   ChatIcon,
@@ -10,6 +11,7 @@ import {
   btnSecondary,
   textareaClass,
   helperClass,
+  h2Class,
 } from "./ui";
 
 const MAX_LEN = 1000;
@@ -54,10 +56,10 @@ function timeAgo(dateStr) {
   });
 }
 
-function Avatar({ name, size = "h-10 w-10 text-sm" }) {
+function Avatar({ name, size = "h-7 w-7 text-[11px]" }) {
   return (
     <span
-      className={`flex ${size} shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${gradientFor(name)} font-bold text-white shadow-md`}
+      className={`flex ${size} shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${gradientFor(name)} font-medium text-white`}
       aria-hidden="true"
     >
       {initials(name)}
@@ -67,12 +69,12 @@ function Avatar({ name, size = "h-10 w-10 text-sm" }) {
 
 function CommentsSkeleton() {
   return (
-    <div className="space-y-4" aria-label="Loading comments">
+    <div className="space-y-3" aria-label="Loading comments">
       {[0, 1, 2].map((n) => (
-        <div key={n} className="flex gap-3">
-          <div className="h-10 w-10 shrink-0 rounded-full shimmer" />
+        <div key={n} className="flex gap-2.5">
+          <div className="h-7 w-7 shrink-0 rounded-full shimmer" />
           <div className="flex-1">
-            <div className="h-3 w-28 shimmer rounded-full mb-2" />
+            <div className="h-3 w-28 shimmer rounded-full mb-1.5" />
             <div className="h-3 w-full shimmer rounded-full mb-1.5" />
             <div className="h-3 w-2/3 shimmer rounded-full" />
           </div>
@@ -92,7 +94,7 @@ export default function CommentsSection({ reportId }) {
   const [draft, setDraft] = useState("");
   const [posting, setPosting] = useState(false);
   const [postError, setPostError] = useState("");
-  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
 
   async function load() {
@@ -175,7 +177,7 @@ export default function CommentsSection({ reportId }) {
     setDeletingId(comment.id);
     const previous = comments;
     setComments((prev) => (prev || []).filter((c) => c.id !== comment.id));
-    setConfirmDeleteId(null);
+    setPendingDelete(null);
     try {
       const res = await fetch(`/api/reports/${reportId}/comments/${comment.id}`, {
         method: "DELETE",
@@ -202,22 +204,22 @@ export default function CommentsSection({ reportId }) {
 
   return (
     <section aria-label="Comments">
-      <h2 className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-slate-900 dark:text-white mb-5">
-        <span className="glass flex h-9 w-9 items-center justify-center rounded-full text-sky-500">
-          <ChatIcon className="w-[18px] h-[18px]" />
+      <h2 className={`${h2Class} flex items-center gap-2 mb-4`}>
+        <span className="glass flex h-8 w-8 items-center justify-center rounded-full text-sky-500">
+          <ChatIcon className="w-4 h-4" />
         </span>
         Discussion
         {comments !== null && (
-          <span className="rounded-full bg-sky-500/12 border border-sky-500/30 px-2.5 py-0.5 text-xs font-bold text-sky-700 dark:text-sky-300">
+          <span className="rounded-full bg-sky-500/12 border border-sky-500/30 px-2 py-0.5 text-[11px] font-medium text-sky-700 dark:text-sky-300">
             {count}
           </span>
         )}
       </h2>
 
       {loadError && (
-        <div className="mb-4">
+        <div className="mb-3">
           <Alert>{loadError}</Alert>
-          <button type="button" onClick={load} className={`${btnSecondary} mt-3`}>
+          <button type="button" onClick={load} className={`${btnSecondary} mt-2`}>
             Try again
           </button>
         </div>
@@ -226,76 +228,54 @@ export default function CommentsSection({ reportId }) {
       {comments === null ? (
         <CommentsSkeleton />
       ) : comments.length === 0 && !loadError ? (
-        <div className="rounded-[1.5rem] border border-dashed border-slate-300/70 dark:border-white/15 px-5 py-8 text-center">
-          <p className="font-semibold text-slate-700 dark:text-slate-200">
+        <div className="rounded-2xl border border-dashed border-slate-300/70 dark:border-white/15 px-4 py-6 text-center">
+          <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
             No comments yet
           </p>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-1">
             Be the first to add an update or ask a question about this report.
           </p>
         </div>
       ) : (
-        <ul className="space-y-5">
+        <ul className="space-y-3">
           {comments.map((c) => (
-            <li key={c.id} className="flex gap-3 animate-fade-in">
+            <li key={c.id} className="flex gap-2.5 animate-fade-in">
               <Avatar name={c.author_name} />
-              <div className="min-w-0 flex-1 rounded-[1.25rem] rounded-tl-md bg-white/45 dark:bg-white/[0.06] border border-white/50 dark:border-white/10 px-4 py-3">
+              <div className="min-w-0 flex-1 rounded-2xl rounded-tl-md bg-white/45 dark:bg-white/[0.06] border border-white/50 dark:border-white/10 px-3.5 py-2.5">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <Link
                     href={`/users/${c.user_id}`}
-                    className="inline-block px-1 py-3 -mx-1 text-sm font-bold text-slate-900 hover:text-orange-600 hover:underline dark:text-white dark:hover:text-orange-400"
+                    className="inline-flex min-h-9 items-center px-1 -mx-1 text-[13px] font-medium text-slate-900 hover:text-orange-600 hover:underline dark:text-white dark:hover:text-orange-400"
                   >
                     {c.author_name}
                   </Link>
                   {c.author_role === "admin" && (
-                    <span className="rounded-full bg-orange-500/15 border border-orange-500/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-300">
+                    <span className="rounded-full bg-orange-500/15 border border-orange-500/30 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-orange-600 dark:text-orange-300">
                       Admin
                     </span>
                   )}
                   {user && user.id === c.user_id && (
-                    <span className="rounded-full bg-sky-500/12 border border-sky-500/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300">
+                    <span className="rounded-full bg-sky-500/12 border border-sky-500/30 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-sky-700 dark:text-sky-300">
                       You
                     </span>
                   )}
-                  <span className="text-xs text-slate-400 dark:text-slate-500" suppressHydrationWarning>
+                  <span className="text-[11px] text-slate-400 dark:text-slate-500" suppressHydrationWarning>
                     {timeAgo(c.created_at)}
                   </span>
                 </div>
-                <p className="mt-1.5 text-[15px] leading-relaxed text-slate-700 dark:text-slate-200 whitespace-pre-wrap break-words">
+                <p className="mt-1 text-sm leading-relaxed text-slate-700 dark:text-slate-200 whitespace-pre-wrap break-words">
                   {c.body}
                 </p>
                 {canDelete(c) && (
-                  <div className="mt-2">
-                    {confirmDeleteId === c.id ? (
-                      <span className="inline-flex flex-wrap items-center gap-2 text-[13px]">
-                        <span className="font-medium text-slate-600 dark:text-slate-300">
-                          Delete this comment?
-                        </span>
-                        <button
-                          type="button"
-                          disabled={deletingId === c.id}
-                          onClick={() => handleDelete(c)}
-                          className="inline-flex min-h-11 items-center rounded-full bg-red-500/10 border border-red-500/30 px-3.5 py-1.5 font-semibold text-red-600 dark:text-red-300 transition active:scale-95 disabled:opacity-50"
-                        >
-                          {deletingId === c.id ? "Deleting..." : "Yes, delete"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(null)}
-                          className="inline-flex min-h-11 items-center rounded-full px-3.5 py-1.5 font-semibold text-slate-600 dark:text-slate-300 transition active:scale-95 hover:bg-white/50 dark:hover:bg-white/10"
-                        >
-                          Keep
-                        </button>
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(c.id)}
-                        className="inline-flex min-h-11 items-center rounded-full px-2 py-1 text-[13px] font-semibold text-red-500/90 transition active:scale-95 hover:bg-red-500/10"
-                      >
-                        Delete
-                      </button>
-                    )}
+                  <div className="mt-1.5">
+                    <button
+                      type="button"
+                      disabled={deletingId === c.id}
+                      onClick={() => setPendingDelete(c)}
+                      className="inline-flex min-h-9 items-center rounded-full px-2.5 text-[13px] font-medium text-red-500/90 transition active:scale-95 hover:bg-red-500/10 disabled:opacity-50"
+                    >
+                      {deletingId === c.id ? "Deleting..." : "Delete"}
+                    </button>
                   </div>
                 )}
               </div>
@@ -304,15 +284,15 @@ export default function CommentsSection({ reportId }) {
         </ul>
       )}
 
-      <div className="mt-6 pt-5 border-t border-white/40 dark:border-white/10">
+      <div className="mt-4 pt-4 border-t border-white/40 dark:border-white/10">
         {authLoading ? (
-          <div className="h-12 shimmer rounded-2xl" aria-label="Checking sign-in" />
+          <div className="h-10 shimmer rounded-xl" aria-label="Checking sign-in" />
         ) : user ? (
           <form onSubmit={handlePost}>
             {postError && (
               <Alert className="mb-3">{postError}</Alert>
             )}
-            <div className="flex gap-3">
+            <div className="flex gap-2.5">
               <Avatar name={user.name} />
               <div className="min-w-0 flex-1">
                 <label htmlFor={`comment-${reportId}`} className="sr-only">
@@ -322,12 +302,12 @@ export default function CommentsSection({ reportId }) {
                   id={`comment-${reportId}`}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
-                  rows={3}
+                  rows={2}
                   placeholder="Add an update, a photo detail, or a question..."
                   className={textareaClass}
                 />
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                  <p className={`${helperClass} mt-0 ${overLimit ? "text-red-500 font-semibold" : ""}`}>
+                  <p className={`${helperClass} mt-0 ${overLimit ? "text-red-500 font-medium" : ""}`}>
                     {draft.length}/{MAX_LEN}
                     {overLimit ? " — too long" : ""}
                   </p>
@@ -343,8 +323,8 @@ export default function CommentsSection({ reportId }) {
             </div>
           </form>
         ) : (
-          <div className="flex flex-col items-start gap-3 rounded-[1.5rem] bg-white/40 dark:bg-white/[0.05] border border-white/50 dark:border-white/10 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+          <div className="flex flex-col items-start gap-2.5 rounded-2xl bg-white/40 dark:bg-white/[0.05] border border-white/50 dark:border-white/10 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[13px] font-medium text-slate-600 dark:text-slate-300">
               Join the conversation — sign in to comment on this report.
             </p>
             <Link href="/login" className={btnPrimary}>
@@ -353,6 +333,18 @@ export default function CommentsSection({ reportId }) {
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        open={pendingDelete !== null}
+        title="Delete comment?"
+        message="This comment will be removed permanently."
+        confirmLabel="Delete"
+        busy={pendingDelete !== null && deletingId === pendingDelete.id}
+        onConfirm={() => {
+          if (pendingDelete) handleDelete(pendingDelete);
+        }}
+        onClose={() => setPendingDelete(null)}
+      />
     </section>
   );
 }

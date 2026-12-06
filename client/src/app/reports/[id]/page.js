@@ -14,8 +14,14 @@ import {
   PinIcon,
   CheckIcon,
   HeartIcon,
+  ArrowLeftIcon,
   btnSecondary,
+  btnGhost,
+  cardClass,
   eyebrowClass,
+  h1Class,
+  h2Class,
+  h3Class,
 } from "@/components/ui";
 import { query } from "@/lib/db";
 import { getSupporters } from "@/lib/supporters.service";
@@ -100,22 +106,22 @@ const SEVERITY_LABELS = ["", "Minor", "Low", "Moderate", "High", "Critical"];
 
 function SeverityMeter({ severity }) {
   return (
-    <span className="inline-flex items-center gap-2.5">
+    <span className="inline-flex items-center gap-2">
       <span className="flex items-center gap-1" aria-hidden="true">
         {[1, 2, 3, 4, 5].map((n) => (
           <span
             key={n}
-            className={`h-2 rounded-full transition-all ${
+            className={`h-1.5 rounded-full transition-all ${
               n <= severity
-                ? "w-4 bg-gradient-to-r from-amber-400 to-orange-500"
-                : "w-2 bg-slate-300/70 dark:bg-white/15"
+                ? "w-3.5 bg-gradient-to-r from-amber-400 to-orange-500"
+                : "w-1.5 bg-slate-300/70 dark:bg-white/15"
             }`}
           />
         ))}
       </span>
-      <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+      <span className="text-[13px] font-medium text-slate-700 dark:text-slate-200">
         {SEVERITY_LABELS[severity] || severity}
-        <span className="font-normal text-slate-400 dark:text-slate-500"> · {severity}/5</span>
+        <span className="text-slate-400 dark:text-slate-500"> · {severity}/5</span>
       </span>
     </span>
   );
@@ -141,15 +147,15 @@ function CalendarIcon({ className = "w-4 h-4" }) {
 
 function MetaRow({ icon, label, children }) {
   return (
-    <div className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-      <span className="glass mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-orange-500">
+    <div className="flex items-start gap-2.5 py-2 first:pt-0 last:pb-0">
+      <span className="glass mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-orange-500">
         {icon}
       </span>
       <div className="min-w-0">
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500">
+        <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500">
           {label}
         </p>
-        <div className="mt-0.5 text-[15px] font-medium text-slate-800 dark:text-slate-100" suppressHydrationWarning>
+        <div className="mt-0.5 text-[13px] font-medium text-slate-800 dark:text-slate-100" suppressHydrationWarning>
           {children}
         </div>
       </div>
@@ -179,42 +185,37 @@ export default async function ReportDetailPage({ params }) {
 
   return (
     <main className="min-h-screen">
-      <div className="mx-auto max-w-6xl px-4 py-6 md:py-10">
-        <Link
-          href="/reports"
-          className="glass mb-6 inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-slate-800 dark:text-slate-100 transition active:scale-95 hover:bg-white/70 dark:hover:bg-white/15"
-        >
-          <span aria-hidden="true">←</span> Back to reports
+      <div className="mx-auto max-w-6xl px-4 py-4 md:py-6">
+        <Link href="/reports" className={`${btnGhost} mb-4`}>
+          <ArrowLeftIcon className="w-4 h-4" /> Back to reports
         </Link>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
           {/* ------- main column ------- */}
-          <div className="min-w-0 space-y-6">
+          <div className="min-w-0 space-y-4">
             {images.length > 0 && (
               <Reveal>
-                <div className="glass-card p-2.5">
+                <div className={`${cardClass} p-2`}>
                   <ReportGallery images={images} title={report.title} />
                 </div>
               </Reveal>
             )}
 
             <Reveal>
-              <article className="glass-card p-6 md:p-8">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <article className={`${cardClass} p-4`}>
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                   <p className={eyebrowClass}>
-                    <span className="h-px w-6 bg-orange-500/60" aria-hidden="true" />
+                    <span className="h-px w-5 bg-orange-500/60" aria-hidden="true" />
                     {report.category_name}
                   </p>
                   <StatusBadge status={report.status} large />
                 </div>
 
-                <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.12] mb-4">
-                  {report.title}
-                </h1>
+                <h1 className={`${h1Class} mb-3`}>{report.title}</h1>
 
-                <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+                <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
                   <SeverityMeter severity={report.severity} />
-                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 dark:text-slate-300">
+                  <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-slate-600 dark:text-slate-300">
                     <HeartIcon
                       className="w-4 h-4 text-rose-500"
                       filled={report.support_count > 0}
@@ -224,7 +225,7 @@ export default async function ReportDetailPage({ params }) {
                   </span>
                 </div>
 
-                <p className="text-base md:text-lg text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
+                <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
                   {report.description}
                 </p>
               </article>
@@ -232,48 +233,46 @@ export default async function ReportDetailPage({ params }) {
 
             {hasResolutionProof && (
               <Reveal>
-                <section className="glass-card overflow-hidden border-emerald-500/40">
-                  <div className="bg-emerald-500/10 px-6 py-4 md:px-8 flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-500/30">
-                      <CheckIcon className="w-5 h-5" />
+                <section className={`${cardClass} overflow-hidden border-emerald-500/40`}>
+                  <div className="bg-emerald-500/10 px-4 py-3 flex items-center gap-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+                      <CheckIcon className="w-4 h-4" />
                     </span>
                     <div>
-                      <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-                        Resolution proof
-                      </h2>
-                      <p className="text-[13px] text-slate-500 dark:text-slate-400">
+                      <h2 className={h2Class}>Resolution proof</h2>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         This issue was fixed — here is the evidence.
                       </p>
                     </div>
                   </div>
-                  <div className="p-6 md:p-8 pt-5">
+                  <div className="p-4 pt-3">
                     {report.resolution_image_url && (
                       <a
                         href={report.resolution_image_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mb-4 block overflow-hidden rounded-[1.25rem] transition active:scale-[0.995]"
+                        className="mb-3 block overflow-hidden rounded-xl transition active:scale-[0.995]"
                         aria-label="View full-size proof photo"
                       >
                         <ReportImage
                           src={report.resolution_image_url}
                           alt="Proof of fix"
-                          className="w-full max-h-96 object-cover"
+                          className="w-full max-h-72 object-cover"
                         />
                       </a>
                     )}
                     {report.resolution_note && (
-                      <blockquote className="rounded-[1.25rem] bg-emerald-500/[0.07] border border-emerald-500/20 px-5 py-4 text-base leading-relaxed text-slate-700 dark:text-slate-200 whitespace-pre-wrap">
+                      <blockquote className="rounded-xl bg-emerald-500/[0.07] border border-emerald-500/20 px-3.5 py-3 text-sm leading-relaxed text-slate-700 dark:text-slate-200 whitespace-pre-wrap">
                         {report.resolution_note}
                       </blockquote>
                     )}
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500 dark:text-slate-400">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-500 dark:text-slate-400">
                       {report.resolver_name && (
                         <span>
                           Fixed by{" "}
-                          <strong className="font-semibold text-slate-800 dark:text-slate-100">
+                          <span className="font-medium text-slate-800 dark:text-slate-100">
                             {report.resolver_name}
-                          </strong>
+                          </span>
                         </span>
                       )}
                       {report.resolved_at && (
@@ -286,18 +285,16 @@ export default async function ReportDetailPage({ params }) {
             )}
 
             <Reveal>
-              <section className="glass-card p-6 md:p-8">
-                <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white mb-4">
-                  Location
-                </h2>
+              <section className={`${cardClass} p-4`}>
+                <h2 className={`${h2Class} mb-3`}>Location</h2>
                 {report.address && (
-                  <p className="mb-4 flex items-start gap-2 text-[15px] font-medium text-slate-700 dark:text-slate-200">
-                    <PinIcon className="mt-0.5 w-[18px] h-[18px] shrink-0 text-orange-500" />
+                  <p className="mb-3 flex items-start gap-2 text-sm font-medium text-slate-700 dark:text-slate-200">
+                    <PinIcon className="mt-0.5 w-4 h-4 shrink-0 text-orange-500" />
                     {report.address}
                   </p>
                 )}
                 <ReportDetailMapWrapper report={report} />
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                   <p className="font-mono text-xs text-slate-400 dark:text-slate-500">
                     {report.latitude}, {report.longitude}
                   </p>
@@ -314,34 +311,34 @@ export default async function ReportDetailPage({ params }) {
             </Reveal>
 
             <Reveal>
-              <section className="glass-card p-6 md:p-8">
+              <section className={`${cardClass} p-4`}>
                 <CommentsSection reportId={report.id} />
               </section>
             </Reveal>
           </div>
 
           {/* ------- side column ------- */}
-          <div className="space-y-6 lg:sticky lg:top-24">
+          <div className="space-y-4 lg:sticky lg:top-24">
             <Reveal>
-              <section className="glass-strong rounded-[1.75rem] p-6 text-center">
+              <section className={`${cardClass} p-4 text-center`}>
                 {isResolved ? (
                   <>
-                    <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-500/30 animate-pop-in">
-                      <CheckIcon className="w-7 h-7" />
+                    <span className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500 text-white animate-pop-in">
+                      <CheckIcon className="w-5 h-5" />
                     </span>
-                    <p className="font-bold text-slate-900 dark:text-white">
+                    <p className="text-sm font-medium text-slate-900 dark:text-white">
                       This issue is resolved
                     </p>
-                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                    <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">
                       Thank you to everyone who supported it.
                     </p>
                   </>
                 ) : (
                   <>
-                    <p className="font-bold text-slate-900 dark:text-white">
+                    <p className="text-sm font-medium text-slate-900 dark:text-white">
                       Does this issue affect you too?
                     </p>
-                    <p className="mt-1 mb-4 text-sm text-slate-500 dark:text-slate-400">
+                    <p className="mt-1 mb-3 text-[13px] text-slate-500 dark:text-slate-400">
                       Your support pushes it up the priority list.
                     </p>
                     <div className="flex justify-center">
@@ -353,30 +350,34 @@ export default async function ReportDetailPage({ params }) {
                   </>
                 )}
                 {supporters.length > 0 && (
-                  <div className="mt-5 border-t border-white/40 pt-4 dark:border-white/[0.07]">
-                    <div className="flex items-center justify-center -space-x-2">
+                  <div className="mt-4 border-t border-white/40 pt-3 dark:border-white/[0.07]">
+                    <div className="flex items-center justify-center -space-x-3">
                       {supporters.slice(0, 6).map((s) => (
                         <Link
                           key={s.id}
                           href={`/users/${s.id}`}
                           title={s.name}
-                          className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-orange-400 to-rose-400 text-[11px] font-bold text-white ring-2 ring-white/80 transition hover:-translate-y-0.5 dark:ring-slate-900/60"
+                          className="flex h-11 w-11 items-center justify-center transition hover:-translate-y-0.5"
                         >
-                          {(s.name || "?").slice(0, 1).toUpperCase()}
+                          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-orange-400 to-rose-400 text-[11px] font-medium text-white ring-2 ring-white/80 dark:ring-slate-900/60">
+                            {(s.name || "?").slice(0, 1).toUpperCase()}
+                          </span>
                         </Link>
                       ))}
                       {report.support_count > 6 && (
-                        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-500/20 text-[11px] font-bold text-slate-700 ring-2 ring-white/80 dark:text-slate-200 dark:ring-slate-900/60">
-                          +{report.support_count - 6}
+                        <span className="flex h-11 w-11 items-center justify-center">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-500/20 text-[11px] font-medium text-slate-700 ring-2 ring-white/80 dark:text-slate-200 dark:ring-slate-900/60">
+                            +{report.support_count - 6}
+                          </span>
                         </span>
                       )}
                     </div>
-                    <p className="mt-2 text-[13px] text-slate-500 dark:text-slate-400">
+                    <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">
                       Supported by{" "}
                       {supporters.slice(0, 3).map((s, i) => (
                         <span key={s.id}>
                           {i > 0 && ", "}
-                          <Link href={`/users/${s.id}`} className="inline-block px-1 py-3 -mx-1 font-semibold text-slate-700 hover:text-orange-600 hover:underline dark:text-slate-200 dark:hover:text-orange-400">
+                          <Link href={`/users/${s.id}`} className="inline-flex min-h-9 items-center px-1 -mx-1 font-medium text-slate-700 hover:text-orange-600 hover:underline dark:text-slate-200 dark:hover:text-orange-400">
                             {s.name}
                           </Link>
                         </span>
@@ -389,10 +390,8 @@ export default async function ReportDetailPage({ params }) {
             </Reveal>
 
             <Reveal delay={60}>
-              <section className="glass-card p-6">
-                <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-white mb-2">
-                  Details
-                </h2>
+              <section className={`${cardClass} p-4`}>
+                <h2 className={`${h3Class} mb-1.5`}>Details</h2>
                 <div className="divide-y divide-white/40 dark:divide-white/[0.07]">
                   <MetaRow
                     icon={<PinIcon className="w-4 h-4" />}
@@ -402,7 +401,7 @@ export default async function ReportDetailPage({ params }) {
                   </MetaRow>
                   <MetaRow
                     icon={
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-teal-400 text-[10px] font-bold text-white">
+                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-teal-400 text-[9px] font-medium text-white">
                         {(report.reporter_name || "A").slice(0, 1).toUpperCase()}
                       </span>
                     }
@@ -410,7 +409,7 @@ export default async function ReportDetailPage({ params }) {
                   >
                     <Link
                       href={`/users/${report.user_id}`}
-                      className="inline-block px-1 py-3 -mx-1 hover:text-orange-600 hover:underline dark:hover:text-orange-400"
+                      className="inline-flex min-h-9 items-center px-1 -mx-1 hover:text-orange-600 hover:underline dark:hover:text-orange-400"
                     >
                       {report.reporter_name}
                     </Link>
@@ -432,20 +431,16 @@ export default async function ReportDetailPage({ params }) {
             </Reveal>
 
             <Reveal delay={120}>
-              <section className="glass-card p-6">
-                <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-white mb-4">
-                  Status timeline
-                </h2>
+              <section className={`${cardClass} p-4`}>
+                <h2 className={`${h3Class} mb-3`}>Status timeline</h2>
                 <StatusTimeline report={report} history={history} />
               </section>
             </Reveal>
 
             <Reveal delay={180}>
-              <section className="glass-card p-6">
-                <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-white mb-1.5">
-                  Spread the word
-                </h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
+              <section className={`${cardClass} p-4`}>
+                <h2 className={`${h3Class} mb-1`}>Spread the word</h2>
+                <p className="text-[13px] text-slate-500 dark:text-slate-400 mb-3">
                   More eyes on a report means a faster fix.
                 </p>
                 <ShareButtons title={report.title} />

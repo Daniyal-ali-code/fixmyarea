@@ -29,6 +29,7 @@ export default function ReportImage({ src, alt, className }) {
       src={src}
       alt={alt}
       loading="lazy"
+      decoding="async"
       className={`${className || ""} transition-opacity duration-500 ${loaded ? "opacity-100" : "opacity-0"}`}
       onLoad={() => setLoaded(true)}
       onError={() => setFailed(true)}

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { CheckIcon, ShareIcon } from "./ui";
+import Modal from "./Modal";
+import { CheckIcon, ShareIcon, btnGhost, btnSecondary, h3Class } from "./ui";
 
 function LinkIcon({ className = "w-4 h-4" }) {
   return (
@@ -29,12 +30,13 @@ function WhatsAppIcon({ className = "w-4 h-4" }) {
   );
 }
 
-const pillClass =
-  "glass inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-slate-800 dark:text-slate-100 transition active:scale-95 hover:bg-white/70 dark:hover:bg-white/15";
+const rowClass =
+  "glass flex w-full min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[13px] font-medium text-slate-800 dark:text-slate-100 transition active:scale-[0.99] hover:bg-white/80 dark:hover:bg-white/15";
 
-// Share a report: copy the link, send it on WhatsApp, or use the
-// device share sheet when the browser offers one.
+// Share a report: one button opens a share sheet with copy link,
+// WhatsApp, and the device share sheet when the browser offers one.
 export default function ShareButtons({ title }) {
+  const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const canShare = useSyncExternalStore(
     () => () => {},
@@ -81,31 +83,81 @@ export default function ShareButtons({ title }) {
   )}`;
 
   return (
-    <div className="flex flex-wrap gap-2">
-      <button type="button" onClick={copyLink} className={pillClass} aria-live="polite">
-        {copied ? (
-          <>
-            <CheckIcon className="w-4 h-4 text-emerald-500" /> Copied
-          </>
-        ) : (
-          <>
-            <LinkIcon /> Copy link
-          </>
-        )}
-      </button>
-      <a
-        href={whatsappHref}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={pillClass}
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={`${btnSecondary} w-full`}
+        aria-haspopup="dialog"
       >
-        <WhatsAppIcon className="w-4 h-4 text-emerald-500" /> WhatsApp
-      </a>
-      {canShare && (
-        <button type="button" onClick={nativeShare} className={pillClass}>
-          <ShareIcon className="w-4 h-4" /> Share
-        </button>
+        <ShareIcon className="w-4 h-4" /> Share
+      </button>
+
+      {open && (
+        <Modal onClose={() => setOpen(false)} label="Share this report">
+          <h2 className={h3Class}>Share this report</h2>
+          <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">
+            Send it to people who can help get it fixed.
+          </p>
+          <div className="mt-3 space-y-2">
+            <button type="button" onClick={copyLink} className={rowClass} aria-live="polite">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400">
+                {copied ? <CheckIcon className="w-4 h-4 text-emerald-500" /> : <LinkIcon />}
+              </span>
+              <span className="min-w-0">
+                <span className="block">{copied ? "Copied" : "Copy link"}</span>
+                <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">
+                  {copied ? "Link copied to clipboard" : "Copy the report link"}
+                </span>
+              </span>
+            </button>
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+              className={rowClass}
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <WhatsAppIcon className="w-4 h-4" />
+              </span>
+              <span className="min-w-0">
+                <span className="block">WhatsApp</span>
+                <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">
+                  Send it on WhatsApp
+                </span>
+              </span>
+            </a>
+            {canShare && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  nativeShare();
+                }}
+                className={rowClass}
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                  <ShareIcon className="w-4 h-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block">Share…</span>
+                  <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">
+                    Use your device share options
+                  </span>
+                </span>
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            className={`${btnGhost} mt-3 w-full`}
+          >
+            Close
+          </button>
+        </Modal>
       )}
-    </div>
+    </>
   );
 }

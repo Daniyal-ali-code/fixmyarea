@@ -82,14 +82,14 @@ export default function SupportButton({ reportId, initialCount, initialSupported
         disabled={loading}
         aria-pressed={supported}
         // Supported = the glowing primary; not yet supported = glass.
-        className={`${supported ? btnPrimary : btnSecondary} gap-2 disabled:opacity-50 disabled:cursor-not-allowed`}
+        className={`${supported ? btnPrimary : btnSecondary} disabled:opacity-50 disabled:cursor-not-allowed`}
       >
         {loading ? (
           "Updating..."
         ) : (
           <>
             <HeartIcon
-              className={`w-5 h-5 ${supported ? "text-white" : "text-rose-500"} ${burst ? "animate-heart" : ""}`}
+              className={`w-4 h-4 ${supported ? "text-white" : "text-rose-500"} ${burst ? "animate-heart" : ""}`}
               filled={supported}
             />
             {supported ? `Supported (${count})` : `Support this report (${count})`}
@@ -97,7 +97,7 @@ export default function SupportButton({ reportId, initialCount, initialSupported
         )}
       </button>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-800 dark:text-red-200">
+        <p role="alert" className="mt-1.5 text-[13px] text-red-800 dark:text-red-200">
           {error}
         </p>
       )}

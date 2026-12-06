@@ -48,7 +48,7 @@ export default function ReportDetailMap({ report }) {
         <MapContainer
           center={[lat, lng]}
           zoom={16}
-          style={{ height: "320px", width: "100%" }}
+          style={{ height: "260px", width: "100%" }}
           scrollWheelZoom={false}
         >
           <TileLayer
@@ -58,12 +58,12 @@ export default function ReportDetailMap({ report }) {
           <Marker position={[lat, lng]} icon={makeIcon(color)}>
             <Popup>
               <div className="min-w-[190px] max-w-[260px]">
-                <p className="m-0 mb-1.5 text-[15px] font-bold leading-snug text-slate-900 dark:text-white">
+                <p className="m-0 mb-1.5 text-[15px] font-medium leading-snug text-slate-900 dark:text-white">
                   {report.title}
                 </p>
                 <p className="m-0 mb-1.5">
                   <span
-                    className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold"
+                    className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium"
                     style={{ color, borderColor: `${color}55`, backgroundColor: `${color}1a` }}
                   >
                     <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} />

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import ReportImage from "./ReportImage";
 import { CameraIcon, XIcon } from "./ui";
 
-function ChevronIcon({ dir = "left", className = "w-6 h-6" }) {
+function ChevronIcon({ dir = "left", className = "w-5 h-5" }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -56,7 +56,7 @@ function Lightbox({ images, index, title, onClose, onNavigate }) {
       role="dialog"
       aria-modal="true"
       aria-label={`Photo ${index + 1} of ${total}`}
-      className="fixed inset-0 z-[1200] flex flex-col bg-slate-950/85 backdrop-blur-xl animate-fade-in"
+      className="fixed inset-0 z-[1200] flex flex-col bg-slate-950/85 backdrop-blur-sm animate-fade-in"
       onTouchStart={(e) => {
         touchX.current = e.touches[0].clientX;
       }}
@@ -68,7 +68,7 @@ function Lightbox({ images, index, title, onClose, onNavigate }) {
       }}
     >
       <div className="flex items-center justify-between gap-3 px-4 py-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
-        <span className="glass rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-slate-800 dark:text-slate-100">
+        <span className="glass rounded-full px-3 py-1 text-xs font-medium text-slate-800 dark:text-slate-100">
           {index + 1} / {total}
         </span>
         <button
@@ -76,7 +76,7 @@ function Lightbox({ images, index, title, onClose, onNavigate }) {
           type="button"
           onClick={onClose}
           aria-label="Close photo viewer"
-          className="glass flex h-11 w-11 items-center justify-center rounded-full text-slate-800 dark:text-slate-100 transition active:scale-95 hover:bg-white/70 dark:hover:bg-white/15"
+          className="glass flex h-10 w-10 items-center justify-center rounded-full text-slate-800 dark:text-slate-100 transition active:scale-95 hover:bg-white/70 dark:hover:bg-white/15"
         >
           <XIcon className="w-5 h-5" />
         </button>
@@ -88,7 +88,7 @@ function Lightbox({ images, index, title, onClose, onNavigate }) {
             type="button"
             onClick={() => go(-1)}
             aria-label="Previous photo"
-            className="glass absolute left-3 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full text-slate-800 dark:text-slate-100 transition active:scale-95 hover:bg-white/70 dark:hover:bg-white/15"
+            className="glass absolute left-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-slate-800 dark:text-slate-100 transition active:scale-95 hover:bg-white/70 dark:hover:bg-white/15"
           >
             <ChevronIcon dir="left" />
           </button>
@@ -97,7 +97,7 @@ function Lightbox({ images, index, title, onClose, onNavigate }) {
           <ReportImage
             src={current.url}
             alt={title ? `Photo of ${title}` : "Report photo"}
-            className="max-h-[calc(100dvh-10rem)] w-auto max-w-full rounded-[1.5rem] object-contain shadow-2xl"
+            className="max-h-[calc(100dvh-10rem)] w-auto max-w-full rounded-2xl object-contain"
           />
         </div>
         {total > 1 && (
@@ -105,7 +105,7 @@ function Lightbox({ images, index, title, onClose, onNavigate }) {
             type="button"
             onClick={() => go(1)}
             aria-label="Next photo"
-            className="glass absolute right-3 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full text-slate-800 dark:text-slate-100 transition active:scale-95 hover:bg-white/70 dark:hover:bg-white/15"
+            className="glass absolute right-3 top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-slate-800 dark:text-slate-100 transition active:scale-95 hover:bg-white/70 dark:hover:bg-white/15"
           >
             <ChevronIcon dir="right" />
           </button>
@@ -121,7 +121,7 @@ function Lightbox({ images, index, title, onClose, onNavigate }) {
               onClick={() => onNavigate(i)}
               aria-label={`Show photo ${i + 1}`}
               aria-current={i === index}
-              className={`h-11 min-w-11 rounded-full px-2 flex items-center justify-center transition active:scale-95 ${
+              className={`h-10 min-w-10 rounded-full px-2 flex items-center justify-center transition active:scale-95 ${
                 i === index ? "btn-glow" : "glass text-slate-800 dark:text-slate-100"
               }`}
             >
@@ -138,7 +138,7 @@ function Lightbox({ images, index, title, onClose, onNavigate }) {
   );
 }
 
-// Hero photo + glass thumbnail strip; tapping the hero opens the
+// Hero photo + thumbnail strip; tapping the hero opens the
 // fullscreen viewer at that photo.
 export function ReportGallery({ images, title }) {
   const [active, setActive] = useState(0);
@@ -154,7 +154,7 @@ export function ReportGallery({ images, title }) {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="View photo fullscreen"
-        className="group relative block w-full overflow-hidden rounded-[1.75rem] text-left active:scale-[0.995] transition"
+        className="group relative block w-full overflow-hidden rounded-2xl text-left active:scale-[0.995] transition"
       >
         <ReportImage
           key={current.id}
@@ -162,18 +162,18 @@ export function ReportGallery({ images, title }) {
           alt={title ? `Photo of ${title}` : "Report photo"}
           className="aspect-[16/10] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02] animate-fade-in"
         />
-        <span className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/40 to-transparent" aria-hidden="true" />
-        <span className="glass absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100">
+        <span className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/40 to-transparent" aria-hidden="true" />
+        <span className="glass absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-slate-800 dark:text-slate-100">
           <CameraIcon className="w-3.5 h-3.5" />
           {active + 1} / {images.length}
         </span>
-        <span className="glass absolute bottom-3 left-3 rounded-full px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 opacity-0 transition group-hover:opacity-100">
+        <span className="glass absolute bottom-3 left-3 rounded-full px-2.5 py-1 text-[11px] font-medium text-slate-800 dark:text-slate-100 opacity-0 transition group-hover:opacity-100">
           Tap to view fullscreen
         </span>
       </button>
 
       {images.length > 1 && (
-        <div className="mt-3 flex gap-3 overflow-x-auto pb-1" role="tablist" aria-label="Report photos">
+        <div className="mt-2 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Report photos">
           {images.map((img, i) => (
             <button
               key={img.id}
@@ -182,9 +182,9 @@ export function ReportGallery({ images, title }) {
               aria-selected={i === active}
               aria-label={`Show photo ${i + 1}`}
               onClick={() => setActive(i)}
-              className={`relative h-16 w-20 shrink-0 overflow-hidden rounded-2xl transition active:scale-95 ${
+              className={`relative h-16 w-[72px] shrink-0 overflow-hidden rounded-xl transition active:scale-95 ${
                 i === active
-                  ? "ring-[3px] ring-orange-500 ring-offset-2 ring-offset-transparent"
+                  ? "ring-2 ring-orange-500 ring-offset-2 ring-offset-transparent"
                   : "opacity-70 hover:opacity-100"
               }`}
             >

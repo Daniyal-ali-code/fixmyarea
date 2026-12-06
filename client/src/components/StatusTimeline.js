@@ -21,7 +21,7 @@ function timeAgo(dateStr) {
   return formatDate(dateStr);
 }
 
-// Vertical glass timeline of a report's journey through the four
+// Vertical timeline of a report's journey through the four
 // statuses. Steps already passed get a check, the current step
 // pulses in its status colour, future steps stay quiet.
 export default function StatusTimeline({ report, history = [] }) {
@@ -39,17 +39,17 @@ export default function StatusTimeline({ report, history = [] }) {
       <div className="relative">
         {/* Track */}
         <span
-          className="absolute left-[15px] top-2 bottom-2 w-[3px] rounded-full bg-slate-300/50 dark:bg-white/10"
+          className="absolute left-[11px] top-1.5 bottom-1.5 w-[2px] rounded-full bg-slate-300/50 dark:bg-white/10"
           aria-hidden="true"
         />
         {/* Progress fill */}
         <span
-          className="absolute left-[15px] top-2 w-[3px] rounded-full bg-gradient-to-b from-sky-400 via-orange-400 to-emerald-400 transition-all duration-700"
-          style={{ height: `calc(${progressPct}% - 0.5rem)` }}
+          className="absolute left-[11px] top-1.5 w-[2px] rounded-full bg-gradient-to-b from-sky-400 via-orange-400 to-emerald-400 transition-all duration-700"
+          style={{ height: `calc(${progressPct}% - 0.375rem)` }}
           aria-hidden="true"
         />
 
-        <ol className="relative space-y-5">
+        <ol className="relative space-y-3.5">
           {STATUS_ORDER.map((step, idx) => {
             const reached = idx <= currentIndex;
             const isCurrent = idx === currentIndex;
@@ -58,11 +58,11 @@ export default function StatusTimeline({ report, history = [] }) {
             const color = STATUS_COLORS[step] || STATUS_COLORS.reported;
 
             return (
-              <li key={step} className="flex items-start gap-4">
+              <li key={step} className="flex items-start gap-3">
                 <span
-                  className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 transition ${
+                  className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition ${
                     reached
-                      ? "text-white shadow-lg"
+                      ? "text-white"
                       : "glass text-slate-400 dark:text-slate-500"
                   } ${isCurrent && step !== "resolved" ? "live-dot" : ""}`}
                   style={
@@ -73,35 +73,35 @@ export default function StatusTimeline({ report, history = [] }) {
                   aria-hidden="true"
                 >
                   {done || (isCurrent && step === "resolved") ? (
-                    <CheckIcon className="w-4 h-4" />
+                    <CheckIcon className="w-3.5 h-3.5" />
                   ) : (
                     <span
-                      className="h-2 w-2 rounded-full"
+                      className="h-1.5 w-1.5 rounded-full"
                       style={{ backgroundColor: reached ? "#fff" : "currentColor" }}
                     />
                   )}
                 </span>
                 <div className="min-w-0 pt-0.5">
                   <p
-                    className={`text-[15px] leading-snug ${
+                    className={`text-[13px] leading-snug font-medium ${
                       reached
-                        ? "font-bold text-slate-900 dark:text-white"
-                        : "font-medium text-slate-400 dark:text-slate-500"
+                        ? "text-slate-900 dark:text-white"
+                        : "text-slate-400 dark:text-slate-500"
                     }`}
                   >
                     {STATUS_LABELS[step]}
                     {isCurrent && (
-                      <span className="ml-2 rounded-full bg-orange-500/15 border border-orange-500/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-300 align-middle">
+                      <span className="ml-1.5 rounded-full bg-orange-500/15 border border-orange-500/30 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-orange-600 dark:text-orange-300 align-middle">
                         Current
                       </span>
                     )}
                   </p>
                   {entry ? (
-                    <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5" suppressHydrationWarning>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5" suppressHydrationWarning>
                       {formatDate(entry.at)} · {timeAgo(entry.at)}
                     </p>
                   ) : (
-                    <p className="text-[13px] text-slate-400 dark:text-slate-500 mt-0.5">
+                    <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
                       Not yet
                     </p>
                   )}
