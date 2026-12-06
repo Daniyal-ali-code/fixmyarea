@@ -1,34 +1,41 @@
-// Shared UI tokens + components for FixMyArea — Aurora Glass system.
-// Frosted glass surfaces, pill controls, big soft radii, springy
-// presses. Token names are stable so pages keep importing the same
-// helpers; the look underneath is the new glass system.
+// Shared UI tokens + components for FixMyArea — Aurora Glass,
+// compact edition. Small type, small surfaces, weights 400/500
+// only; hierarchy comes from size, color and spacing. Token names
+// are stable so pages keep importing the same helpers.
 import { STATUS_LABELS, STATUS_STYLES } from "@/lib/status";
 
 // --- class tokens ---
 export const btnBase =
-  "inline-flex items-center justify-center gap-2 px-6 py-3 min-h-11 text-sm font-semibold rounded-full transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100";
+  "inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-10 text-[13px] font-medium rounded-full transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100";
 export const btnPrimary = `${btnBase} btn-glow`;
-export const btnSecondary = `${btnBase} glass text-slate-800 dark:text-slate-100 hover:bg-white/70 dark:hover:bg-white/15`;
-export const btnDanger = `${btnBase} bg-red-500/10 text-red-600 dark:text-red-300 border border-red-500/30 backdrop-blur-md hover:bg-red-500/20`;
+export const btnSecondary = `${btnBase} glass text-slate-800 dark:text-slate-100 hover:bg-white/80 dark:hover:bg-white/15`;
+export const btnDanger = `${btnBase} bg-red-500/10 text-red-600 dark:text-red-300 border border-red-500/30 hover:bg-red-500/20`;
 export const btnDangerSm =
-  "inline-flex items-center justify-center px-4 py-2 min-h-11 text-xs font-semibold rounded-full bg-red-500/10 text-red-600 dark:text-red-300 border border-red-500/30 backdrop-blur-md hover:bg-red-500/20 transition active:scale-95 disabled:opacity-50";
+  "inline-flex items-center justify-center gap-1 px-3 py-1.5 min-h-9 text-xs font-medium rounded-full bg-red-500/10 text-red-600 dark:text-red-300 border border-red-500/30 hover:bg-red-500/20 transition active:scale-95 disabled:opacity-50";
 export const btnGhost =
-  "inline-flex items-center justify-center gap-2 px-4 py-2 min-h-11 text-sm font-medium rounded-full text-slate-700 dark:text-slate-200 hover:bg-white/50 dark:hover:bg-white/10 transition active:scale-95";
+  "inline-flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-9 text-[13px] font-medium rounded-full text-slate-700 dark:text-slate-200 hover:bg-white/60 dark:hover:bg-white/10 transition active:scale-95";
 export const chipBase =
-  "inline-flex items-center gap-1.5 min-h-11 px-4 py-2 text-[13px] font-medium rounded-full border transition active:scale-95";
+  "inline-flex items-center gap-1.5 min-h-9 px-3 py-1.5 text-[13px] font-medium rounded-full border transition active:scale-95";
 export const chipActive = `${chipBase} btn-glow border-transparent`;
-export const chipInactive = `${chipBase} glass text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-white/15`;
+export const chipInactive = `${chipBase} glass text-slate-700 dark:text-slate-200 hover:bg-white/80 dark:hover:bg-white/15`;
 export const inputClass =
-  "glass-input w-full px-5 py-3 min-h-12 text-base rounded-2xl text-slate-900 dark:text-slate-50 placeholder:text-slate-400 dark:placeholder:text-slate-500";
+  "glass-input w-full px-3.5 py-2.5 min-h-11 text-sm rounded-xl text-slate-900 dark:text-slate-50 placeholder:text-slate-400 dark:placeholder:text-slate-500";
 export const textareaClass = `${inputClass} resize-y`;
 export const labelClass =
-  "block text-[13px] font-semibold text-slate-700 dark:text-slate-300 mb-2";
-export const helperClass = "text-xs text-slate-500 dark:text-slate-400 mt-1.5";
+  "block text-xs font-medium uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 mb-1.5";
+export const helperClass = "text-xs text-slate-500 dark:text-slate-400 mt-1";
 export const cardClass = "glass-card";
 export const eyebrowClass =
-  "inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-orange-600 dark:text-orange-400";
+  "inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em] text-orange-600 dark:text-orange-400";
 export const textLinkClass =
-  "inline-flex items-center min-h-11 py-1 px-1 -mx-1 text-sm font-medium text-orange-600 dark:text-orange-400 hover:text-orange-500 underline-offset-4 hover:underline transition";
+  "inline-flex items-center min-h-9 py-1 px-1 -mx-1 text-[13px] font-medium text-orange-600 dark:text-orange-400 hover:text-orange-500 underline-offset-4 hover:underline transition";
+// Section heading scale (compact): h1 24–28, h2 18–20, h3 15–16.
+export const h1Class =
+  "text-2xl md:text-[28px] font-medium tracking-tight text-slate-900 dark:text-white leading-tight";
+export const h2Class =
+  "text-lg md:text-xl font-medium tracking-tight text-slate-900 dark:text-white";
+export const h3Class =
+  "text-[15px] md:text-base font-medium tracking-tight text-slate-900 dark:text-white";
 
 export function Button({ variant = "primary", className = "", ...props }) {
   const styles =
@@ -62,7 +69,7 @@ export function Alert({ tone = "error", className = "", children, ...props }) {
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={`animate-fade-in border backdrop-blur-md text-sm font-medium px-4 py-3 rounded-2xl ${styles} ${className}`}
+      className={`animate-fade-in border text-[13px] font-medium px-3.5 py-2.5 rounded-xl ${styles} ${className}`}
       {...props}
     >
       {children}
@@ -73,7 +80,7 @@ export function Alert({ tone = "error", className = "", children, ...props }) {
 export function StatusBadge({ status, large = false }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 ${large ? "px-3.5 py-1.5 text-[13px]" : "px-2.5 py-1 text-[11px]"} font-semibold rounded-full border backdrop-blur-md ${
+      className={`inline-flex items-center gap-1.5 ${large ? "px-3 py-1 text-xs" : "px-2 py-0.5 text-[11px]"} font-medium rounded-full border ${
         STATUS_STYLES[status] || STATUS_STYLES.reported
       }`}
     >
@@ -85,20 +92,20 @@ export function StatusBadge({ status, large = false }) {
 
 export function LoadingNote({ children }) {
   return (
-    <div className="flex flex-col items-center gap-4 py-20">
-      <span className="h-10 w-10 rounded-full border-[3px] border-orange-500/25 border-t-orange-500 animate-spin" aria-hidden="true" />
-      <p className="text-slate-500 dark:text-slate-400 font-medium">{children}</p>
+    <div className="flex flex-col items-center gap-3 py-14">
+      <span className="h-8 w-8 rounded-full border-[3px] border-orange-500/25 border-t-orange-500 animate-spin" aria-hidden="true" />
+      <p className="text-[13px] text-slate-500 dark:text-slate-400 font-medium">{children}</p>
     </div>
   );
 }
 
 export function EmptyState({ children, action }) {
   return (
-    <div className={`${cardClass} p-12 text-center`}>
-      <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full glass text-orange-500">
-        <PinIcon className="w-7 h-7" />
+    <div className={`${cardClass} p-8 text-center`}>
+      <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full glass text-orange-500">
+        <PinIcon className="w-5 h-5" />
       </div>
-      <p className="text-slate-600 dark:text-slate-300 font-medium mb-5">{children}</p>
+      <p className="text-sm text-slate-600 dark:text-slate-300 mb-4">{children}</p>
       {action}
     </div>
   );
@@ -106,22 +113,22 @@ export function EmptyState({ children, action }) {
 
 export function ErrorState({ children }) {
   return (
-    <div className="bg-red-500/10 border border-red-500/30 backdrop-blur-md rounded-[1.75rem] p-12 text-center">
-      <p className="text-lg font-semibold text-red-700 dark:text-red-300">{children}</p>
+    <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-8 text-center">
+      <p className="text-sm font-medium text-red-700 dark:text-red-300">{children}</p>
     </div>
   );
 }
 
 export function ReportsSkeleton({ count = 6 }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       {Array.from({ length: count }).map((_, n) => (
         <div key={n} className={`${cardClass} overflow-hidden`}>
-          <div className="h-44 shimmer" />
-          <div className="p-5">
-            <div className="h-3 w-20 shimmer rounded-full mb-4" />
-            <div className="h-5 w-full shimmer rounded-full mb-2" />
-            <div className="h-4 w-3/4 shimmer rounded-full mb-4" />
+          <div className="h-32 shimmer" />
+          <div className="p-3.5">
+            <div className="h-3 w-20 shimmer rounded-full mb-3" />
+            <div className="h-4 w-full shimmer rounded-full mb-2" />
+            <div className="h-3 w-3/4 shimmer rounded-full mb-3" />
             <div className="h-3 w-1/3 shimmer rounded-full" />
           </div>
         </div>
@@ -130,28 +137,26 @@ export function ReportsSkeleton({ count = 6 }) {
   );
 }
 
-export function PageHero({ eyebrow, title, sub, center = false, leftAlign = false, children }) {
-  const patternClass = leftAlign ? "hero-pattern-left" : "hero-pattern";
+// Compact page head: small eyebrow, 24–28px title, 14px sub.
+export function PageHero({ eyebrow, title, sub, center = false, children }) {
   return (
     <section className="relative">
       <div
-        className={`mx-auto px-4 pt-12 pb-10 md:pt-16 md:pb-12 ${
-          center ? "max-w-4xl text-center" : "max-w-6xl"
+        className={`mx-auto px-4 pt-6 pb-4 md:pt-8 md:pb-5 ${
+          center ? "max-w-3xl text-center" : "max-w-6xl"
         }`}
       >
         {eyebrow && (
-          <p className={`${eyebrowClass} mb-3 ${center ? "justify-center" : ""}`}>
-            <span className="h-px w-6 bg-orange-500/60" aria-hidden="true" />
+          <p className={`${eyebrowClass} mb-2 ${center ? "justify-center" : ""}`}>
+            <span className="h-px w-5 bg-orange-500/60" aria-hidden="true" />
             {eyebrow}
-            {center && <span className="h-px w-6 bg-orange-500/60" aria-hidden="true" />}
+            {center && <span className="h-px w-5 bg-orange-500/60" aria-hidden="true" />}
           </p>
         )}
-        <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.05] mb-4">
-          {title}
-        </h1>
+        <h1 className={h1Class}>{title}</h1>
         {sub && (
           <p
-            className={`text-lg md:text-xl text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed ${
+            className={`mt-1.5 text-sm text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed ${
               center ? "mx-auto" : ""
             }`}
           >
@@ -164,16 +169,15 @@ export function PageHero({ eyebrow, title, sub, center = false, leftAlign = fals
   );
 }
 
-// The one footer, rendered by the root layout on every page. A glass
-// card floating above the tab bar; bottom padding clears the nav.
+// Slim footer bar; bottom padding clears the tab bar.
 export function Footer() {
   return (
-    <footer className="px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-4">
-      <div className="glass-card max-w-6xl mx-auto px-6 py-6 text-center">
-        <p className="font-bold tracking-tight text-slate-900 dark:text-white">
+    <footer className="px-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-2">
+      <div className="glass-card max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-medium tracking-tight text-slate-900 dark:text-white">
           FixMyArea
         </p>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           Report it. Track it. Fix it — together.
         </p>
       </div>
@@ -270,6 +274,59 @@ export function XIcon({ className }) {
   return (
     <Svg className={className}>
       <path d="M18 6 6 18M6 6l12 12" />
+    </Svg>
+  );
+}
+
+export function SlidersIcon({ className }) {
+  return (
+    <Svg className={className}>
+      <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h13M21 18h-1" />
+      <circle cx="16" cy="6" r="2" />
+      <circle cx="10" cy="12" r="2" />
+      <circle cx="19" cy="18" r="2" />
+    </Svg>
+  );
+}
+
+export function MapIcon({ className }) {
+  return (
+    <Svg className={className}>
+      <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z" />
+      <path d="M9 4v14M15 6v14" />
+    </Svg>
+  );
+}
+
+export function ListIcon({ className }) {
+  return (
+    <Svg className={className}>
+      <path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" />
+    </Svg>
+  );
+}
+
+export function ChevronDownIcon({ className }) {
+  return (
+    <Svg className={className}>
+      <path d="m6 9 6 6 6-6" />
+    </Svg>
+  );
+}
+
+export function TrashIcon({ className }) {
+  return (
+    <Svg className={className}>
+      <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+      <path d="M10 11v6M14 11v6" />
+    </Svg>
+  );
+}
+
+export function ArrowLeftIcon({ className }) {
+  return (
+    <Svg className={className}>
+      <path d="m12 19-7-7 7-7M19 12H5" />
     </Svg>
   );
 }

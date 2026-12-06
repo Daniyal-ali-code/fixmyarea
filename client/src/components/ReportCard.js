@@ -15,9 +15,9 @@ function SeverityDots({ severity }) {
       {[1, 2, 3, 4, 5].map((n) => (
         <span
           key={n}
-          className={`h-1.5 rounded-full transition-all ${
+          className={`h-1.5 rounded-full ${
             n <= severity
-              ? "w-3.5 bg-orange-500"
+              ? "w-3 bg-orange-500"
               : "w-1.5 bg-slate-300/70 dark:bg-white/20"
           }`}
         />
@@ -38,78 +38,80 @@ function timeAgo(dateStr) {
   return new Date(dateStr).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
+// Compact report card: small media block, tight meta, no blur —
+// safe to render by the dozen without scroll cost.
 export default function ReportCard({ report }) {
   const gradient = CATEGORY_GRADIENTS[report.category_name] || CATEGORY_GRADIENTS.Other;
 
   return (
     <Link
       href={`/reports/${report.id}`}
-      className="glass-card glass-card-hover group block overflow-hidden"
+      className="glass-card glass-card-hover cv-auto group block overflow-hidden"
     >
-      <div className="relative h-44 overflow-hidden">
+      <div className="relative h-32 overflow-hidden">
         {report.image_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={report.image_url}
             alt=""
-            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
             loading="lazy"
+            decoding="async"
           />
         ) : (
           <div className={`h-full w-full bg-gradient-to-br ${gradient} flex items-center justify-center`}>
-            <PinIcon className="w-14 h-14 text-white/70 transition-transform duration-500 group-hover:scale-110" />
+            <PinIcon className="w-9 h-9 text-white/70 transition-transform duration-500 group-hover:scale-110" />
           </div>
         )}
-        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/35 to-transparent" aria-hidden="true" />
-        <div className="absolute top-3 left-3">
+        <div className="absolute top-2 left-2">
           <StatusBadge status={report.status} />
         </div>
-        <span className="absolute top-3 right-3 rounded-full bg-black/30 backdrop-blur-md px-2.5 py-1 text-[11px] font-semibold text-white">
+        <span className="absolute top-2 right-2 rounded-full bg-black/45 px-2 py-0.5 text-[11px] font-medium text-white">
           {report.category_name}
-        </span>
-        <span className="absolute bottom-3 right-3 text-[11px] font-medium text-white/90" suppressHydrationWarning>
-          {timeAgo(report.created_at)}
         </span>
       </div>
 
-      <div className="p-5">
-        <h3 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-snug mb-1.5 line-clamp-1">
+      <div className="p-3.5">
+        <h3 className="text-[15px] font-medium tracking-tight text-slate-900 dark:text-white leading-snug line-clamp-1">
           {report.title}
         </h3>
-        <p className="text-sm text-slate-600 dark:text-slate-300 mb-3 line-clamp-2 leading-relaxed">
+        <p className="mt-1 text-[13px] text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
           {report.description}
         </p>
 
-        {report.address && (
-          <p className="text-[13px] text-slate-500 dark:text-slate-400 mb-3.5 flex items-center gap-1.5 truncate">
-            <PinIcon className="w-3.5 h-3.5 flex-shrink-0 text-orange-500" />
-            <span className="truncate">{report.address}</span>
-          </p>
-        )}
-
-        <div className="flex items-center justify-between">
-          <SeverityDots severity={report.severity} />
-          <span className="flex items-center gap-3 text-[13px] font-semibold text-slate-600 dark:text-slate-300">
+        <div className="mt-2.5 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-teal-400 text-[9px] font-medium text-white">
+              {(report.reporter_name || "A").slice(0, 1).toUpperCase()}
+            </span>
+            <span className="truncate">{report.reporter_name || "Anonymous"}</span>
+            <span aria-hidden="true">·</span>
+            <span className="shrink-0" suppressHydrationWarning>
+              {timeAgo(report.created_at)}
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2.5 font-medium text-slate-600 dark:text-slate-300">
             <span className="flex items-center gap-1">
-              <HeartIcon className="w-4 h-4 text-rose-500" filled={report.support_count > 0} />
+              <HeartIcon className="w-3.5 h-3.5 text-rose-500" filled={report.support_count > 0} />
               {report.support_count ?? 0}
             </span>
             {report.comment_count !== undefined && (
               <span className="flex items-center gap-1">
-                <ChatIcon className="w-4 h-4 text-sky-500" />
+                <ChatIcon className="w-3.5 h-3.5 text-sky-500" />
                 {report.comment_count ?? 0}
               </span>
             )}
           </span>
         </div>
 
-        <div className="mt-4 pt-3.5 border-t border-white/40 dark:border-white/10 flex items-center gap-2.5">
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-teal-400 text-[11px] font-bold text-white">
-            {(report.reporter_name || "A").slice(0, 1).toUpperCase()}
-          </span>
-          <span className="text-[13px] font-medium text-slate-600 dark:text-slate-300 truncate">
-            {report.reporter_name || "Anonymous"}
-          </span>
+        <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-900/5 dark:border-white/[0.07] pt-2.5">
+          <SeverityDots severity={report.severity} />
+          {report.address && (
+            <span className="flex min-w-0 items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+              <PinIcon className="w-3 h-3 shrink-0 text-orange-500" />
+              <span className="truncate">{report.address}</span>
+            </span>
+          )}
         </div>
       </div>
     </Link>

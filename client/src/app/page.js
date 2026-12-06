@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import Link from "next/link";
 import ReportCard from "@/components/ReportCard";
 import AdminRedirectGuard from "@/components/AdminRedirectGuard";
-import HomeMapSection from "@/components/HomeMapSection";
 import { Stagger, Reveal, Counter } from "@/components/Motion";
 import {
   ReportsSkeleton,
@@ -15,6 +14,7 @@ import {
   PinIcon,
   CameraIcon,
   CheckIcon,
+  MapIcon,
 } from "@/components/ui";
 import { query, logDbError } from "@/lib/db";
 
@@ -60,7 +60,7 @@ async function RecentReports() {
   }
 
   return (
-    <Stagger className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <Stagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       {reports.map((report) => (
         <ReportCard key={report.id} report={report} />
       ))}
@@ -96,13 +96,13 @@ async function HeroStats() {
   ];
 
   return (
-    <div className="glass-card mt-12 grid grid-cols-2 md:grid-cols-4 divide-x divide-white/30 dark:divide-white/10 overflow-hidden">
-      {items.map((item, i) => (
-        <div key={item.label} className={`px-4 py-6 text-center ${i >= 2 ? "border-t md:border-t-0 border-white/30 dark:border-white/10" : ""}`}>
-          <p className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+    <div className="glass-card mt-6 grid grid-cols-4 divide-x divide-slate-900/5 dark:divide-white/[0.07] overflow-hidden">
+      {items.map((item) => (
+        <div key={item.label} className="px-2 py-3 text-center">
+          <p className="text-lg md:text-xl font-medium tracking-tight text-slate-900 dark:text-white leading-none">
             <Counter value={item.value} suffix={item.suffix} />
           </p>
-          <p className="mt-1 text-[13px] font-medium text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
             {item.label}
           </p>
         </div>
@@ -132,17 +132,17 @@ const STEPS = [
   },
 ];
 
-function SectionHead({ title, sub }) {
+function SectionHead({ title, sub, href = "/reports", linkLabel = "View all →" }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3 mb-7">
+    <div className="flex flex-wrap items-end justify-between gap-2 mb-3">
       <div>
-        <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+        <h2 className="text-lg md:text-xl font-medium tracking-tight text-slate-900 dark:text-white">
           {title}
         </h2>
-        {sub && <p className="mt-1.5 text-slate-500 dark:text-slate-400">{sub}</p>}
+        {sub && <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">{sub}</p>}
       </div>
-      <Link href="/reports" className={textLinkClass}>
-        View all →
+      <Link href={href} className={textLinkClass}>
+        {linkLabel}
       </Link>
     </div>
   );
@@ -152,95 +152,106 @@ export default function HomePage() {
   return (
     <AdminRedirectGuard>
       <main>
-        {/* Hero */}
-        <section className="max-w-6xl mx-auto px-4 pt-12 md:pt-20 pb-6 text-center">
+        {/* Compact hero */}
+        <section className="max-w-6xl mx-auto px-4 pt-6 md:pt-10 pb-2 text-center">
           <Reveal>
-            <p className="inline-flex items-center gap-2 glass rounded-full px-4 py-2 text-[13px] font-semibold text-slate-700 dark:text-slate-200">
-              <span className="live-dot h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+            <p className="inline-flex items-center gap-2 glass rounded-full px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200">
+              <span className="live-dot h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
               Live community reporting
             </p>
           </Reveal>
-          <Reveal delay={90}>
-            <h1 className="mt-6 text-5xl md:text-7xl font-extrabold tracking-tight leading-[1.02] text-slate-900 dark:text-white">
-              Your street.
-              <br />
+          <Reveal delay={60}>
+            <h1 className="mt-4 text-[28px] md:text-4xl font-medium tracking-tight leading-tight text-slate-900 dark:text-white">
+              Your street.{" "}
               <span className="bg-gradient-to-r from-orange-500 via-amber-500 to-rose-500 bg-clip-text text-transparent">
                 Your fix.
               </span>
             </h1>
           </Reveal>
-          <Reveal delay={180}>
-            <p className="mt-5 text-lg md:text-xl text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
+          <Reveal delay={120}>
+            <p className="mt-2 text-sm md:text-[15px] text-slate-600 dark:text-slate-300 max-w-xl mx-auto leading-relaxed">
               Report potholes, broken streetlights, garbage and water issues in
               seconds — then watch your neighbourhood get fixed, step by step.
             </p>
           </Reveal>
-          <Reveal delay={270}>
-            <div className="mt-9 flex items-center justify-center gap-3 flex-wrap">
-              <Link href="/reports/new" className={`${btnPrimary} text-base px-8 py-3.5`}>
-                <PinIcon className="w-5 h-5" />
+          <Reveal delay={180}>
+            <div className="mt-5 flex items-center justify-center gap-2 flex-wrap">
+              <Link href="/reports/new" className={btnPrimary}>
+                <PinIcon className="w-4 h-4" />
                 Report an issue
               </Link>
-              <Link href="/reports" className={`${btnSecondary} text-base px-8 py-3.5`}>
+              <Link href="/reports" className={btnSecondary}>
                 Explore reports
               </Link>
             </div>
           </Reveal>
-          <Reveal delay={360}>
-            <Suspense fallback={<div className="glass-card mt-12 h-28 shimmer" aria-hidden="true" />}>
+          <Reveal delay={240}>
+            <Suspense fallback={<div className="glass-card mt-6 h-[68px] shimmer" aria-hidden="true" />}>
               <HeroStats />
             </Suspense>
           </Reveal>
         </section>
 
-        {/* How it works */}
-        <section className="max-w-6xl mx-auto px-4 py-10">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {STEPS.map((step, i) => (
-              <Reveal key={step.title} delay={i * 110}>
-                <div className="glass-card glass-card-hover h-full p-6">
-                  <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${step.tint}`}>
-                    <step.icon className="w-6 h-6" />
-                  </span>
-                  <h3 className="mt-4 text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-                    {step.title}
-                  </h3>
-                  <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {step.text}
-                  </p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </section>
-
-        {/* Map */}
-        <section className="max-w-6xl mx-auto px-4 py-10">
-          <Reveal>
-            <SectionHead title="Issues near you" sub="Every pin is a real report from your community." />
-          </Reveal>
-          <Reveal delay={100}>
-            <HomeMapSection />
-          </Reveal>
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <span className="text-[13px] font-medium text-slate-500 dark:text-slate-400 mr-1">
-              Pin colors:
-            </span>
-            <StatusBadge status="reported" />
-            <StatusBadge status="under_review" />
-            <StatusBadge status="in_progress" />
-            <StatusBadge status="resolved" />
-          </div>
-        </section>
-
-        {/* Recent */}
-        <section className="max-w-6xl mx-auto px-4 py-10 pb-16">
+        {/* Latest reports */}
+        <section className="max-w-6xl mx-auto px-4 py-6">
           <Reveal>
             <SectionHead title="Fresh from the streets" sub="The most urgent reports right now." />
           </Reveal>
           <Suspense fallback={<ReportsSkeleton count={3} />}>
             <RecentReports />
           </Suspense>
+        </section>
+
+        {/* Map entry — the map itself lives on /reports as a view */}
+        <section className="max-w-6xl mx-auto px-4 py-2">
+          <Reveal>
+            <div className="glass-card flex flex-wrap items-center gap-3 p-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400">
+                <MapIcon className="w-5 h-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-[15px] font-medium tracking-tight text-slate-900 dark:text-white">
+                  Issues near you
+                </h2>
+                <p className="text-[13px] text-slate-500 dark:text-slate-400">
+                  Every pin is a real report from your community.
+                </p>
+              </div>
+              <div className="hidden md:flex flex-wrap items-center gap-1.5">
+                <StatusBadge status="reported" />
+                <StatusBadge status="under_review" />
+                <StatusBadge status="in_progress" />
+                <StatusBadge status="resolved" />
+              </div>
+              <Link href="/reports?view=map" className={btnSecondary}>
+                Open map
+              </Link>
+            </div>
+          </Reveal>
+        </section>
+
+        {/* How it works */}
+        <section className="max-w-6xl mx-auto px-4 py-6 pb-10">
+          <Reveal>
+            <SectionHead title="How it works" sub="Three steps from problem to fixed." href="/reports/new" linkLabel="Start a report →" />
+          </Reveal>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {STEPS.map((step, i) => (
+              <Reveal key={step.title} delay={i * 80}>
+                <div className="glass-card h-full p-4">
+                  <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${step.tint}`}>
+                    <step.icon className="w-4.5 h-4.5" />
+                  </span>
+                  <h3 className="mt-2.5 text-[15px] font-medium tracking-tight text-slate-900 dark:text-white">
+                    {step.title}
+                  </h3>
+                  <p className="mt-1 text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {step.text}
+                  </p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
         </section>
       </main>
     </AdminRedirectGuard>

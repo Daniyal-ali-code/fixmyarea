@@ -1,21 +1,23 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import ReportCard from "@/components/ReportCard";
+import ReportsToolbar from "@/components/ReportsToolbar";
+import ReportsMapView from "@/components/ReportsMapView";
 import { Stagger } from "@/components/Motion";
 import {
   PageHero,
   ReportsSkeleton,
   ErrorState,
   EmptyState,
-  SearchIcon,
-  XIcon,
-  chipActive,
-  chipInactive,
   btnPrimary,
   btnSecondary,
-  textLinkClass,
 } from "@/components/ui";
 import { query } from "@/lib/db";
+import {
+  STATUS_VALUES,
+  SORT_OPTIONS,
+  buildReportsUrl,
+} from "@/lib/report-url";
 
 export const metadata = {
   title: "All reports — FixMyArea",
@@ -23,23 +25,8 @@ export const metadata = {
     "Every issue reported by your community. Search, filter and support the ones that matter to you.",
 };
 
-const STATUS_VALUES = ["reported", "under_review", "in_progress", "resolved"];
-
-const STATUS_OPTIONS = [
-  { value: "", label: "All" },
-  { value: "reported", label: "Reported" },
-  { value: "under_review", label: "Under Review" },
-  { value: "in_progress", label: "In Progress" },
-  { value: "resolved", label: "Resolved" },
-];
-
-const SORT_OPTIONS = [
-  { value: "urgent", label: "Most urgent" },
-  { value: "newest", label: "Newest" },
-  { value: "supported", label: "Most supported" },
-];
-
 const PAGE_SIZE = 12;
+const MAP_LIMIT = 100;
 
 // Hardcoded only as a fallback if the categories table cannot be read.
 const FALLBACK_CATEGORIES = [
@@ -68,7 +55,7 @@ const ORDER_BY = {
   supported: "support_count DESC, r.created_at DESC",
 };
 
-async function getReports({ status, category_id, q, sort, page }) {
+async function getReports({ status, category_id, q, sort, page, view }) {
   try {
     const conditions = [];
     const params = [];
@@ -96,7 +83,7 @@ async function getReports({ status, category_id, q, sort, page }) {
       ? `WHERE ${conditions.join(" AND ")}`
       : "";
 
-    const limit = PAGE_SIZE * page;
+    const limit = view === "map" ? MAP_LIMIT : PAGE_SIZE * page;
 
     const [listResult, totalResult] = await Promise.all([
       query(
@@ -133,18 +120,7 @@ async function getReports({ status, category_id, q, sort, page }) {
   }
 }
 
-function buildUrl({ status, category_id, q, sort, page }) {
-  const p = new URLSearchParams();
-  if (status) p.set("status", status);
-  if (category_id) p.set("category_id", category_id);
-  if (q) p.set("q", q);
-  if (sort && sort !== "urgent") p.set("sort", sort);
-  if (page && page > 1) p.set("page", String(page));
-  const qs = p.toString();
-  return qs ? `/reports?${qs}` : "/reports";
-}
-
-async function ReportsList({ filters }) {
+async function ReportsResults({ filters }) {
   const { reports, total, error } = await getReports(filters);
 
   if (error) {
@@ -157,9 +133,9 @@ async function ReportsList({ filters }) {
     return (
       <EmptyState
         action={
-          <span className="inline-flex flex-wrap justify-center gap-3">
+          <span className="inline-flex flex-wrap justify-center gap-2">
             {hasFilters && (
-              <Link href="/reports" className={btnSecondary}>
+              <Link href={buildReportsUrl({ view: filters.view })} className={btnSecondary}>
                 Clear filters
               </Link>
             )}
@@ -176,38 +152,42 @@ async function ReportsList({ filters }) {
     );
   }
 
+  if (filters.view === "map") {
+    return <ReportsMapView reports={reports} total={total} />;
+  }
+
   const hasMore = total > reports.length;
 
   return (
     <>
-      <p className="mb-5 text-sm font-medium text-slate-500 dark:text-slate-400" aria-live="polite">
+      <p className="mb-3 text-[13px] text-slate-500 dark:text-slate-400" aria-live="polite">
         Showing{" "}
-        <span className="font-bold text-slate-800 dark:text-slate-100">
+        <span className="font-medium text-slate-800 dark:text-slate-100">
           {reports.length}
         </span>{" "}
         of{" "}
-        <span className="font-bold text-slate-800 dark:text-slate-100">
+        <span className="font-medium text-slate-800 dark:text-slate-100">
           {total}
         </span>{" "}
         {total === 1 ? "report" : "reports"}
         {filters.q && (
           <>
             {" "}
-            for “<span className="font-semibold text-slate-700 dark:text-slate-200">{filters.q}</span>”
+            for “<span className="font-medium text-slate-700 dark:text-slate-200">{filters.q}</span>”
           </>
         )}
       </p>
 
-      <Stagger className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <Stagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {reports.map((report) => (
           <ReportCard key={report.id} report={report} />
         ))}
       </Stagger>
 
       {hasMore && (
-        <div className="mt-10 flex flex-col items-center gap-2">
+        <div className="mt-8 flex flex-col items-center gap-1.5">
           <Link
-            href={buildUrl({ ...filters, page: filters.page + 1 })}
+            href={buildReportsUrl({ ...filters, page: filters.page + 1 })}
             className={btnSecondary}
             scroll={false}
           >
@@ -219,17 +199,6 @@ async function ReportsList({ filters }) {
         </div>
       )}
     </>
-  );
-}
-
-function FilterRow({ label, children }) {
-  return (
-    <div>
-      <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400 dark:text-slate-500">
-        {label}
-      </p>
-      <div className="flex flex-wrap gap-2">{children}</div>
-    </div>
   );
 }
 
@@ -251,17 +220,12 @@ export default async function ReportsPage({ searchParams }) {
   const sort = SORT_OPTIONS.some((o) => o.value === params.sort)
     ? params.sort
     : "urgent";
+  const view = params.view === "map" ? "map" : "list";
   const rawPage = Number(params.page);
   const page =
     Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 50 ? rawPage : 1;
 
-  const filters = { status, category_id, q, sort, page };
-  const hasFilters = Boolean(status || category_id || q);
-
-  const categoryOptions = [
-    { value: "", label: "All" },
-    ...categories.map((c) => ({ value: String(c.id), label: c.name })),
-  ];
+  const filters = { status, category_id, q, sort, page, view };
 
   return (
     <main className="min-h-screen">
@@ -271,126 +235,23 @@ export default async function ReportsPage({ searchParams }) {
         sub="Every issue reported by your community. Search, filter, and support the ones that matter to you."
       />
 
-      <section className="max-w-6xl mx-auto px-4 pb-14">
-        {/* Search + filters */}
-        <div className="glass-card p-5 md:p-6 mb-8 space-y-5">
-          <form method="get" action="/reports" role="search">
-            {status && <input type="hidden" name="status" value={status} />}
-            {category_id && (
-              <input type="hidden" name="category_id" value={category_id} />
-            )}
-            {sort !== "urgent" && (
-              <input type="hidden" name="sort" value={sort} />
-            )}
-            <div className="relative">
-              <SearchIcon className="pointer-events-none absolute left-5 top-1/2 w-5 h-5 -translate-y-1/2 text-slate-400" />
-              <label htmlFor="report-search" className="sr-only">
-                Search reports
-              </label>
-              <input
-                id="report-search"
-                type="search"
-                name="q"
-                defaultValue={q}
-                placeholder="Search by title, description or area…"
-                className="glass-input w-full rounded-full py-3.5 pl-12 pr-24 min-h-12 text-base text-slate-900 dark:text-slate-50 placeholder:text-slate-400 dark:placeholder:text-slate-500"
-              />
-              <button
-                type="submit"
-                className="btn-glow absolute right-1.5 top-1/2 min-h-11 -translate-y-1/2 rounded-full px-5 py-2 text-sm font-semibold"
-              >
-                Search
-              </button>
-            </div>
-          </form>
+      <section className="max-w-6xl mx-auto px-4 pb-12">
+        <ReportsToolbar filters={filters} categories={categories} />
 
-          <FilterRow label="Status">
-            {STATUS_OPTIONS.map((opt) => (
-              <Link
-                key={opt.value}
-                href={buildUrl({ ...filters, status: opt.value, page: 1 })}
-                aria-current={status === opt.value ? "true" : undefined}
-                className={status === opt.value ? chipActive : chipInactive}
-              >
-                {opt.label}
-              </Link>
-            ))}
-          </FilterRow>
-
-          <FilterRow label="Category">
-            {categoryOptions.map((opt) => (
-              <Link
-                key={opt.value}
-                href={buildUrl({ ...filters, category_id: opt.value, page: 1 })}
-                aria-current={category_id === opt.value ? "true" : undefined}
-                className={category_id === opt.value ? chipActive : chipInactive}
-              >
-                {opt.label}
-              </Link>
-            ))}
-          </FilterRow>
-
-          <FilterRow label="Sort by">
-            {SORT_OPTIONS.map((opt) => (
-              <Link
-                key={opt.value}
-                href={buildUrl({ ...filters, sort: opt.value, page: 1 })}
-                aria-current={sort === opt.value ? "true" : undefined}
-                className={sort === opt.value ? chipActive : chipInactive}
-              >
-                {opt.label}
-              </Link>
-            ))}
-          </FilterRow>
-
-          {hasFilters && (
-            <div className="flex flex-wrap items-center gap-2 border-t border-white/40 dark:border-white/10 pt-4">
-              <span className="text-[13px] font-medium text-slate-500 dark:text-slate-400">
-                Active filters:
-              </span>
-              {q && (
-                <Link
-                  href={buildUrl({ ...filters, q: "", page: 1 })}
-                  className="glass inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-slate-700 dark:text-slate-200 transition active:scale-95"
-                  aria-label={`Clear search ${q}`}
-                >
-                  “{q}” <XIcon className="w-3.5 h-3.5" />
-                </Link>
-              )}
-              {status && (
-                <Link
-                  href={buildUrl({ ...filters, status: "", page: 1 })}
-                  className="glass inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-slate-700 dark:text-slate-200 transition active:scale-95"
-                  aria-label="Clear status filter"
-                >
-                  {STATUS_OPTIONS.find((o) => o.value === status)?.label}{" "}
-                  <XIcon className="w-3.5 h-3.5" />
-                </Link>
-              )}
-              {category_id && (
-                <Link
-                  href={buildUrl({ ...filters, category_id: "", page: 1 })}
-                  className="glass inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-slate-700 dark:text-slate-200 transition active:scale-95"
-                  aria-label="Clear category filter"
-                >
-                  {categoryOptions.find((o) => o.value === category_id)?.label}{" "}
-                  <XIcon className="w-3.5 h-3.5" />
-                </Link>
-              )}
-              <Link href="/reports" className={textLinkClass}>
-                Clear all
-              </Link>
-            </div>
-          )}
+        <div className="mt-4">
+          <Suspense
+            key={`${status}-${category_id}-${q}-${sort}-${page}-${view}`}
+            fallback={
+              view === "map" ? (
+                <div className="map-reports glass-card shimmer" aria-hidden="true" />
+              ) : (
+                <ReportsSkeleton />
+              )
+            }
+          >
+            <ReportsResults filters={filters} />
+          </Suspense>
         </div>
-
-        {/* Reports grid */}
-        <Suspense
-          key={`${status}-${category_id}-${q}-${sort}-${page}`}
-          fallback={<ReportsSkeleton />}
-        >
-          <ReportsList filters={filters} />
-        </Suspense>
       </section>
     </main>
   );

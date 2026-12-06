@@ -29,39 +29,33 @@ const ICONS = {
   user: "M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 21a7 7 0 0 1 14 0",
   login: "M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3",
   shield: "M12 3l7 3v5c0 4.6-3 7.6-7 9-4-1.4-7-4.4-7-9V6l7-3zM9 12l2 2 4-4",
-  chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
 };
 
-// One tab: icon + label inside a springy glass pill when active.
+// One tab: icon + label inside a glass pill when active.
 function Tab({ href, label, icon, active }) {
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[54px] rounded-full text-[11px] leading-none transition-all duration-300 active:scale-95 ${
+      className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] rounded-full text-[11px] font-medium leading-none transition-colors duration-200 active:scale-95 ${
         active
-          ? "text-orange-600 dark:text-orange-400 font-bold"
-          : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium"
+          ? "text-orange-600 dark:text-orange-400"
+          : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
       }`}
     >
       <span
         aria-hidden="true"
-        className={`absolute inset-0 rounded-full transition-all duration-300 ${
-          active
-            ? "bg-orange-500/15 scale-100 opacity-100"
-            : "bg-transparent scale-75 opacity-0"
+        className={`absolute inset-0 rounded-full transition-opacity duration-200 ${
+          active ? "bg-orange-500/15 opacity-100" : "bg-transparent opacity-0"
         }`}
       />
-      <Icon
-        d={ICONS[icon]}
-        className={`relative w-6 h-6 transition-transform duration-300 ${active ? "-translate-y-0.5 scale-110" : ""}`}
-      />
+      <Icon d={ICONS[icon]} className="relative w-5 h-5" />
       <span className="relative">{label}</span>
     </Link>
   );
 }
 
-// Center action: the glowing orange "report" orb.
+// Center action: the orange "report" orb.
 function CenterAction({ href, label, icon, active }) {
   return (
     <div className="relative flex flex-col items-center justify-center">
@@ -69,15 +63,15 @@ function CenterAction({ href, label, icon, active }) {
         href={href}
         aria-label={label}
         aria-current={active ? "page" : undefined}
-        className="btn-glow absolute -top-7 left-1/2 -translate-x-1/2 flex items-center justify-center w-14 h-14 rounded-full text-white ring-4 ring-white/50 dark:ring-white/10"
+        className="btn-glow absolute -top-6 left-1/2 -translate-x-1/2 flex items-center justify-center w-12 h-12 rounded-full text-white ring-4 ring-white/50 dark:ring-white/10"
       >
-        <Icon d={ICONS[icon]} className="w-7 h-7" />
+        <Icon d={ICONS[icon]} className="w-6 h-6" />
       </Link>
       <span
-        className={`mt-8 text-[11px] leading-none ${
+        className={`mt-7 text-[11px] font-medium leading-none ${
           active
-            ? "text-orange-600 dark:text-orange-400 font-bold"
-            : "text-slate-500 dark:text-slate-400 font-medium"
+            ? "text-orange-600 dark:text-orange-400"
+            : "text-slate-500 dark:text-slate-400"
         }`}
       >
         {label}
@@ -86,7 +80,7 @@ function CenterAction({ href, label, icon, active }) {
   );
 }
 
-// iOS-style floating glass tab bar.
+// Compact floating glass tab bar.
 export default function BottomNav() {
   const pathname = usePathname();
   const { user, loading } = useAuth();
@@ -102,10 +96,10 @@ export default function BottomNav() {
   const shell = (children, cols) => (
     <nav
       aria-label="Primary"
-      className="fixed bottom-0 inset-x-0 z-50 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pointer-events-none"
+      className="fixed bottom-0 inset-x-0 z-50 px-3 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pointer-events-none"
     >
       <div
-        className={`glass-nav pointer-events-auto mx-auto max-w-xl rounded-full p-1.5 grid ${cols} min-h-[62px]`}
+        className={`glass-nav pointer-events-auto mx-auto max-w-xl rounded-full p-1 grid ${cols} min-h-[56px]`}
       >
         {children}
       </div>
@@ -113,7 +107,7 @@ export default function BottomNav() {
   );
 
   if (loading) {
-    return shell(<div className="min-h-[54px]" aria-hidden="true" />, "grid-cols-1");
+    return shell(<div className="min-h-[48px]" aria-hidden="true" />, "grid-cols-1");
   }
 
   if (!user) {

@@ -4,9 +4,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { withGsap } from "@/lib/motion";
 
-// Route entrance: page content springs in (rise + slight scale) on
-// every navigation. Keyed by pathname so client-side route changes
-// re-run it; the root layout wraps children in this.
+// Route entrance: content fades in on navigation. Transform/opacity
+// only, short and cheap; cleared afterwards so nothing lingers on
+// the compositor.
 export function PageEnter({ children }) {
   const pathname = usePathname();
   const ref = useRef(null);
@@ -17,8 +17,8 @@ export function PageEnter({ children }) {
     withGsap((gsap) => {
       gsap.fromTo(
         el,
-        { opacity: 0, y: 16, scale: 0.995 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "power3.out", overwrite: true, clearProps: "transform" }
+        { opacity: 0, y: 8 },
+        { opacity: 1, y: 0, duration: 0.3, ease: "power2.out", overwrite: true, clearProps: "transform,opacity" }
       );
     });
   }, [pathname]);
@@ -26,8 +26,7 @@ export function PageEnter({ children }) {
   return <div ref={ref}>{children}</div>;
 }
 
-// Staggered entrance for card grids: children spring up one after
-// another. Props are cleared afterwards so hover states keep working.
+// Staggered entrance for card grids. Small rise, cleared after.
 export function Stagger({ children, className }) {
   const ref = useRef(null);
 
@@ -37,14 +36,13 @@ export function Stagger({ children, className }) {
     withGsap((gsap) => {
       gsap.fromTo(
         el.children,
-        { opacity: 0, y: 24, scale: 0.97 },
+        { opacity: 0, y: 12 },
         {
           opacity: 1,
           y: 0,
-          scale: 1,
-          duration: 0.55,
-          stagger: 0.07,
-          ease: "power3.out",
+          duration: 0.4,
+          stagger: 0.05,
+          ease: "power2.out",
           overwrite: true,
           clearProps: "opacity,transform",
         }
@@ -76,7 +74,7 @@ export function Reveal({ children, className = "", delay = 0, as: Tag = "div" })
           }
         }
       },
-      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+      { threshold: 0.08, rootMargin: "0px 0px -24px 0px" }
     );
     io.observe(el);
     return () => io.disconnect();
@@ -104,7 +102,7 @@ export function Counter({ value, suffix = "", className = "" }) {
         io.disconnect();
         const target = Number(value) || 0;
         const start = performance.now();
-        const duration = 1100;
+        const duration = 900;
         const tick = (now) => {
           const t = Math.min(1, (now - start) / duration);
           const eased = 1 - Math.pow(1 - t, 3);
