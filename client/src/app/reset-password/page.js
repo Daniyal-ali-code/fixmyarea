@@ -10,6 +10,7 @@ import {
   CheckIcon,
   labelClass,
   inputClass,
+  cardClass,
   eyebrowClass,
 } from "@/components/ui";
 
@@ -169,14 +170,14 @@ function ResetPasswordForm() {
   const confirmOk = confirm.length > 0 && password === confirm;
 
   return (
-    <main className="flex items-center justify-center px-4 pt-12 pb-10 md:pt-16">
-      <div className="glass-strong rounded-[2rem] p-7 md:p-9 max-w-md w-full animate-pop-in">
-        <div className="mb-7 text-center">
-          <span className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-[1.4rem] bg-gradient-to-br from-orange-400 to-rose-500 text-white shadow-lg shadow-orange-500/30 animate-float">
-            <PinIcon className="w-8 h-8" />
+    <main className="flex items-center justify-center px-4 pt-8 pb-8 md:pt-10">
+      <div className={`${cardClass} p-5 max-w-sm w-full animate-pop-in`}>
+        <div className="mb-4 text-center">
+          <span className="mx-auto mb-3 flex h-9 w-9 items-center justify-center rounded-xl btn-glow">
+            <PinIcon className="w-5 h-5" />
           </span>
           <p className={`${eyebrowClass} justify-center`}>Reset Password</p>
-          <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-2">
+          <h1 className="text-xl font-medium tracking-tight text-slate-900 dark:text-white mt-1.5">
             {done
               ? "Password reset"
               : step === 1
@@ -184,20 +185,20 @@ function ResetPasswordForm() {
                 : "Choose a new password"}
           </h1>
           {!done && (
-            <div className="mt-4" aria-label={`Step ${step} of 2`}>
+            <div className="mt-3" aria-label={`Step ${step} of 2`}>
               <div className="flex justify-center gap-2" aria-hidden="true">
                 <span
-                  className={`h-2 rounded-full transition-all duration-500 ${
-                    step >= 1 ? "w-10 bg-orange-500" : "w-5 bg-slate-900/10 dark:bg-white/15"
+                  className={`h-1.5 rounded-full transition-all duration-500 ${
+                    step >= 1 ? "w-8 bg-orange-500" : "w-4 bg-slate-900/10 dark:bg-white/15"
                   }`}
                 />
                 <span
-                  className={`h-2 rounded-full transition-all duration-500 ${
-                    step >= 2 ? "w-10 bg-orange-500" : "w-5 bg-slate-900/10 dark:bg-white/15"
+                  className={`h-1.5 rounded-full transition-all duration-500 ${
+                    step >= 2 ? "w-8 bg-orange-500" : "w-4 bg-slate-900/10 dark:bg-white/15"
                   }`}
                 />
               </div>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
                 Step {step} of 2
               </p>
             </div>
@@ -206,14 +207,14 @@ function ResetPasswordForm() {
 
         {done ? (
           <div className="animate-fade-in">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-              <CheckIcon className="w-7 h-7" />
+            <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+              <CheckIcon className="w-5 h-5" />
             </div>
             <Alert tone="success">
               Your password has been reset.{" "}
               <Link
                 href="/login"
-                className="inline-flex items-center min-h-11 py-1 px-1 -mx-1 underline underline-offset-2 font-semibold hover:text-emerald-500 transition"
+                className="inline-flex items-center min-h-9 py-1 px-1 -mx-1 underline underline-offset-2 font-medium hover:text-emerald-500 transition"
               >
                 Sign in with your new password
               </Link>
@@ -222,21 +223,21 @@ function ResetPasswordForm() {
           </div>
         ) : (
           <>
-            {error && <Alert className="mb-5">{error}</Alert>}
+            {error && <Alert className="mb-3">{error}</Alert>}
             {resendMessage && (
-              <Alert tone="success" className="mb-5">
+              <Alert tone="success" className="mb-3">
                 {resendMessage}
               </Alert>
             )}
 
             {step === 1 ? (
               <div className="animate-fade-in">
-                <p className="text-sm text-slate-600 dark:text-slate-300 mb-5 leading-relaxed">
+                <p className="text-[13px] text-slate-600 dark:text-slate-300 mb-3 leading-relaxed">
                   Enter the 6-digit code we emailed you. The code works
                   for 10 minutes.
                 </p>
 
-                <form onSubmit={handleVerifyCode} noValidate className="space-y-5">
+                <form onSubmit={handleVerifyCode} noValidate className="space-y-3">
                   <div>
                     <label htmlFor="email" className={labelClass}>
                       Email
@@ -256,7 +257,7 @@ function ResetPasswordForm() {
                       placeholder="you@example.com"
                     />
                     {fieldErrors.email && (
-                      <p id="email-error" role="alert" className="text-sm font-medium text-red-600 dark:text-red-400 mt-1.5">
+                      <p id="email-error" role="alert" className="text-[13px] font-medium text-red-600 dark:text-red-400 mt-1">
                         {fieldErrors.email}
                       </p>
                     )}
@@ -278,11 +279,11 @@ function ResetPasswordForm() {
                       }}
                       aria-invalid={Boolean(fieldErrors.otp)}
                       aria-describedby={fieldErrors.otp ? "otp-error" : undefined}
-                      className={`${inputClass} text-center text-2xl font-bold tracking-[0.45em] pl-[calc(1.25rem+0.45em)]`}
+                      className={`${inputClass} text-center text-lg font-medium tracking-[0.35em] pl-[calc(0.875rem+0.35em)]`}
                       placeholder="123456"
                     />
                     {fieldErrors.otp && (
-                      <p id="otp-error" role="alert" className="text-sm font-medium text-red-600 dark:text-red-400 mt-1.5">
+                      <p id="otp-error" role="alert" className="text-[13px] font-medium text-red-600 dark:text-red-400 mt-1">
                         {fieldErrors.otp}
                       </p>
                     )}
@@ -302,15 +303,15 @@ function ResetPasswordForm() {
               </div>
             ) : (
               <div className="animate-fade-in">
-                <Alert tone="success" className="mb-5 flex items-start gap-2">
+                <Alert tone="success" className="mb-3 flex items-start gap-2">
                   <CheckIcon className="w-4 h-4 mt-0.5 shrink-0" />
                   <span>
                     Code verified — now choose a new password for{" "}
-                    <span className="font-semibold">{email}</span>.
+                    <span className="font-medium">{email}</span>.
                   </span>
                 </Alert>
 
-                <form onSubmit={handleResetPassword} noValidate className="space-y-5">
+                <form onSubmit={handleResetPassword} noValidate className="space-y-3">
                   <div>
                     <label htmlFor="password" className={labelClass}>
                       New Password
@@ -335,19 +336,19 @@ function ResetPasswordForm() {
                         onClick={() => setShowPassword((v) => !v)}
                         aria-label={showPassword ? "Hide password" : "Show password"}
                         aria-pressed={showPassword}
-                        className="absolute right-1.5 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center rounded-full text-slate-500 dark:text-slate-400 hover:bg-white/50 dark:hover:bg-white/10 hover:text-slate-800 dark:hover:text-white transition active:scale-95"
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 h-9 w-9 flex items-center justify-center rounded-full text-slate-500 dark:text-slate-400 hover:bg-white/50 dark:hover:bg-white/10 hover:text-slate-800 dark:hover:text-white transition active:scale-95"
                       >
                         {showPassword ? <EyeOffIcon /> : <EyeIcon />}
                       </button>
                     </div>
                     {fieldErrors.password ? (
-                      <p id="password-error" role="alert" className="text-sm font-medium text-red-600 dark:text-red-400 mt-1.5">
+                      <p id="password-error" role="alert" className="text-[13px] font-medium text-red-600 dark:text-red-400 mt-1">
                         {fieldErrors.password}
                       </p>
                     ) : (
                       <p
                         id="password-hint"
-                        className={`flex items-center gap-1.5 text-xs font-medium mt-1.5 transition ${
+                        className={`flex items-center gap-1.5 text-xs font-medium mt-1 transition ${
                           passwordOk
                             ? "text-emerald-600 dark:text-emerald-400"
                             : "text-slate-500 dark:text-slate-400"
@@ -392,18 +393,18 @@ function ResetPasswordForm() {
                         onClick={() => setShowConfirm((v) => !v)}
                         aria-label={showConfirm ? "Hide password" : "Show password"}
                         aria-pressed={showConfirm}
-                        className="absolute right-1.5 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center rounded-full text-slate-500 dark:text-slate-400 hover:bg-white/50 dark:hover:bg-white/10 hover:text-slate-800 dark:hover:text-white transition active:scale-95"
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 h-9 w-9 flex items-center justify-center rounded-full text-slate-500 dark:text-slate-400 hover:bg-white/50 dark:hover:bg-white/10 hover:text-slate-800 dark:hover:text-white transition active:scale-95"
                       >
                         {showConfirm ? <EyeOffIcon /> : <EyeIcon />}
                       </button>
                     </div>
                     {fieldErrors.confirm ? (
-                      <p id="confirm-error" role="alert" className="text-sm font-medium text-red-600 dark:text-red-400 mt-1.5">
+                      <p id="confirm-error" role="alert" className="text-[13px] font-medium text-red-600 dark:text-red-400 mt-1">
                         {fieldErrors.confirm}
                       </p>
                     ) : (
                       confirmOk && (
-                        <p id="confirm-hint" className="flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 mt-1.5">
+                        <p id="confirm-hint" className="flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400 mt-1">
                           <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white" aria-hidden="true">
                             <CheckIcon className="w-3 h-3" />
                           </span>
@@ -425,11 +426,11 @@ function ResetPasswordForm() {
                   </Button>
                 </form>
 
-                <p className="mt-4 text-center">
+                <p className="mt-3 text-center">
                   <button
                     type="button"
                     onClick={handleBackToCode}
-                    className="inline-flex items-center gap-1.5 min-h-11 py-1 px-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-orange-600 dark:hover:text-orange-400 underline underline-offset-4 transition"
+                    className="inline-flex items-center gap-1.5 min-h-9 py-1 px-2 text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:text-orange-600 dark:hover:text-orange-400 underline underline-offset-4 transition"
                   >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4" aria-hidden="true">
                       <path d="m12 19-7-7 7-7" />
@@ -444,14 +445,14 @@ function ResetPasswordForm() {
         )}
 
         {step === 1 && !done && (
-          <div className="mt-7 pt-6 border-t border-white/40 dark:border-white/10 text-center">
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+          <div className="mt-4 pt-3 border-t border-white/40 dark:border-white/10 text-center">
+            <p className="text-[13px] text-slate-600 dark:text-slate-300">
               Didn&apos;t get a code?{" "}
               <button
                 type="button"
                 onClick={handleResend}
                 disabled={resending}
-                className="inline-flex items-center min-h-11 py-1 px-1 -mx-1 font-medium text-orange-600 dark:text-orange-400 hover:text-orange-500 underline underline-offset-4 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex items-center min-h-9 py-1 px-1 -mx-1 text-[13px] font-medium text-orange-600 dark:text-orange-400 hover:text-orange-500 underline underline-offset-4 transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {resending ? "Sending…" : "Resend code"}
               </button>

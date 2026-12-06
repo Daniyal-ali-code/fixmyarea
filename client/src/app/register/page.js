@@ -11,6 +11,7 @@ import {
   CheckIcon,
   labelClass,
   inputClass,
+  cardClass,
   eyebrowClass,
   textLinkClass,
 } from "@/components/ui";
@@ -88,24 +89,24 @@ export default function RegisterPage() {
   const passwordOk = password.length >= 8;
 
   return (
-    <main className="flex items-center justify-center px-4 pt-12 pb-10 md:pt-16">
-      <div className="glass-strong rounded-[2rem] p-7 md:p-9 max-w-md w-full animate-pop-in">
-        <div className="mb-8 text-center">
-          <span className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-[1.4rem] bg-gradient-to-br from-orange-400 to-rose-500 text-white shadow-lg shadow-orange-500/30 animate-float">
-            <PinIcon className="w-8 h-8" />
+    <main className="flex items-center justify-center px-4 pt-8 pb-8 md:pt-10">
+      <div className={`${cardClass} p-5 max-w-sm w-full animate-pop-in`}>
+        <div className="mb-4 text-center">
+          <span className="mx-auto mb-3 flex h-9 w-9 items-center justify-center rounded-xl btn-glow">
+            <PinIcon className="w-5 h-5" />
           </span>
           <p className={`${eyebrowClass} justify-center`}>Join the Community</p>
-          <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-2">
+          <h1 className="text-xl font-medium tracking-tight text-slate-900 dark:text-white mt-1.5">
             Create an account
           </h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-2">
+          <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-1">
             Report issues, back your neighbours, watch fixes happen.
           </p>
         </div>
 
-        {error && <Alert className="mb-5">{error}</Alert>}
+        {error && <Alert className="mb-3">{error}</Alert>}
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="space-y-3">
           <div>
             <label htmlFor="name" className={labelClass}>
               Full Name
@@ -125,7 +126,7 @@ export default function RegisterPage() {
               placeholder="Your name"
             />
             {fieldErrors.name && (
-              <p id="name-error" role="alert" className="text-sm font-medium text-red-600 dark:text-red-400 mt-1.5">
+              <p id="name-error" role="alert" className="text-[13px] font-medium text-red-600 dark:text-red-400 mt-1">
                 {fieldErrors.name}
               </p>
             )}
@@ -150,7 +151,7 @@ export default function RegisterPage() {
               placeholder="you@example.com"
             />
             {fieldErrors.email && (
-              <p id="email-error" role="alert" className="text-sm font-medium text-red-600 dark:text-red-400 mt-1.5">
+              <p id="email-error" role="alert" className="text-[13px] font-medium text-red-600 dark:text-red-400 mt-1">
                 {fieldErrors.email}
               </p>
             )}
@@ -180,19 +181,19 @@ export default function RegisterPage() {
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 aria-pressed={showPassword}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center rounded-full text-slate-500 dark:text-slate-400 hover:bg-white/50 dark:hover:bg-white/10 hover:text-slate-800 dark:hover:text-white transition active:scale-95"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 h-9 w-9 flex items-center justify-center rounded-full text-slate-500 dark:text-slate-400 hover:bg-white/50 dark:hover:bg-white/10 hover:text-slate-800 dark:hover:text-white transition active:scale-95"
               >
                 {showPassword ? <EyeOffIcon /> : <EyeIcon />}
               </button>
             </div>
             {fieldErrors.password ? (
-              <p id="password-error" role="alert" className="text-sm font-medium text-red-600 dark:text-red-400 mt-1.5">
+              <p id="password-error" role="alert" className="text-[13px] font-medium text-red-600 dark:text-red-400 mt-1">
                 {fieldErrors.password}
               </p>
             ) : (
               <p
                 id="password-hint"
-                className={`flex items-center gap-1.5 text-xs font-medium mt-1.5 transition ${
+                className={`flex items-center gap-1.5 text-xs font-medium mt-1 transition ${
                   passwordOk
                     ? "text-emerald-600 dark:text-emerald-400"
                     : "text-slate-500 dark:text-slate-400"
@@ -225,8 +226,8 @@ export default function RegisterPage() {
           </Button>
         </form>
 
-        <div className="mt-7 pt-6 border-t border-white/40 dark:border-white/10 text-center">
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+        <div className="mt-4 pt-3 border-t border-white/40 dark:border-white/10 text-center">
+          <p className="text-[13px] text-slate-600 dark:text-slate-300">
             Already have an account?{" "}
             <Link href="/login" className={textLinkClass}>
               Sign in

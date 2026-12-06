@@ -11,6 +11,7 @@ import {
   CheckIcon,
   labelClass,
   inputClass,
+  cardClass,
   eyebrowClass,
   textLinkClass,
 } from "@/components/ui";
@@ -77,32 +78,32 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <main className="flex items-center justify-center px-4 pt-12 pb-10 md:pt-16">
-      <div className="glass-strong rounded-[2rem] p-7 md:p-9 max-w-md w-full animate-pop-in">
-        <div className="mb-8 text-center">
-          <span className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-[1.4rem] bg-gradient-to-br from-orange-400 to-rose-500 text-white shadow-lg shadow-orange-500/30 animate-float">
-            <PinIcon className="w-8 h-8" />
+    <main className="flex items-center justify-center px-4 pt-8 pb-8 md:pt-10">
+      <div className={`${cardClass} p-5 max-w-sm w-full animate-pop-in`}>
+        <div className="mb-4 text-center">
+          <span className="mx-auto mb-3 flex h-9 w-9 items-center justify-center rounded-xl btn-glow">
+            <PinIcon className="w-5 h-5" />
           </span>
           <p className={`${eyebrowClass} justify-center`}>Reset Password</p>
-          <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-2">
+          <h1 className="text-xl font-medium tracking-tight text-slate-900 dark:text-white mt-1.5">
             Forgot password?
           </h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-2">
+          <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-1">
             No worries — a fresh code gets you back in.
           </p>
         </div>
 
         {sent ? (
           <div className="animate-fade-in">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-              <CheckIcon className="w-7 h-7" />
+            <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+              <CheckIcon className="w-5 h-5" />
             </div>
             <Alert tone="success">
               If an account exists for that email, a 6-digit code has
               been sent. The code works for 10 minutes.{" "}
               <Link
                 href={`/reset-password?email=${encodeURIComponent(email)}`}
-                className="inline-flex items-center min-h-11 py-1 px-1 -mx-1 underline underline-offset-2 font-semibold hover:text-emerald-500 transition"
+                className="inline-flex items-center min-h-9 py-1 px-1 -mx-1 underline underline-offset-2 font-medium hover:text-emerald-500 transition"
               >
                 Enter your code
               </Link>
@@ -111,14 +112,14 @@ export default function ForgotPasswordPage() {
           </div>
         ) : (
           <>
-            {error && <Alert className="mb-5">{error}</Alert>}
+            {error && <Alert className="mb-3">{error}</Alert>}
 
-            <p className="text-sm text-slate-600 dark:text-slate-300 mb-5 leading-relaxed">
+            <p className="text-[13px] text-slate-600 dark:text-slate-300 mb-3 leading-relaxed">
               Enter the email you signed up with and we will send you a
               6-digit code to reset your password.
             </p>
 
-            <form onSubmit={handleSubmit} noValidate className="space-y-5">
+            <form onSubmit={handleSubmit} noValidate className="space-y-3">
               <div>
                 <label htmlFor="email" className={labelClass}>
                   Email
@@ -138,7 +139,7 @@ export default function ForgotPasswordPage() {
                   placeholder="you@example.com"
                 />
                 {fieldError && (
-                  <p id="email-error" role="alert" className="text-sm font-medium text-red-600 dark:text-red-400 mt-1.5">
+                  <p id="email-error" role="alert" className="text-[13px] font-medium text-red-600 dark:text-red-400 mt-1">
                     {fieldError}
                   </p>
                 )}
@@ -158,8 +159,8 @@ export default function ForgotPasswordPage() {
           </>
         )}
 
-        <div className="mt-7 pt-6 border-t border-white/40 dark:border-white/10 text-center">
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+        <div className="mt-4 pt-3 border-t border-white/40 dark:border-white/10 text-center">
+          <p className="text-[13px] text-slate-600 dark:text-slate-300">
             Remembered your password?{" "}
             <Link href="/login" className={textLinkClass}>
               Sign in

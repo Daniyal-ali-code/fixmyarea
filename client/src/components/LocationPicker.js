@@ -65,7 +65,7 @@ export default function LocationPicker({ latitude, longitude, onPick }) {
         <MapContainer
           center={center}
           zoom={zoom}
-          style={{ height: "320px", width: "100%" }}
+          style={{ height: "260px", width: "100%" }}
         >
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -92,7 +92,7 @@ export default function LocationPicker({ latitude, longitude, onPick }) {
         </MapContainer>
       </div>
       {!hasPin && (
-        <span className="glass pointer-events-none absolute left-1/2 top-5 z-[1000] -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-semibold text-slate-800 dark:text-slate-100">
+        <span className="glass pointer-events-none absolute left-1/2 top-5 z-[1000] -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-medium text-slate-800 dark:text-slate-100">
           Tap the map to place your pin
         </span>
       )}
