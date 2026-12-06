@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import Modal from "@/components/Modal";
+import Tabs from "@/components/Tabs";
+import ConfirmModal from "@/components/ConfirmModal";
 import { Reveal, Counter } from "@/components/Motion";
 import { withGsap } from "@/lib/motion";
 import {
@@ -17,6 +19,7 @@ import {
   XIcon,
   HeartIcon,
   PinIcon,
+  ArrowLeftIcon,
   textareaClass,
   labelClass,
   helperClass,
@@ -25,7 +28,11 @@ import {
   btnGhost,
   chipActive,
   chipInactive,
+  cardClass,
   eyebrowClass,
+  h1Class,
+  h2Class,
+  h3Class,
 } from "@/components/ui";
 import { STATUS_LABELS } from "@/lib/status";
 
@@ -76,6 +83,7 @@ export default function AdminPage() {
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState(null);
 
+  const [activeTab, setActiveTab] = useState("overview");
   const [sortStack, setSortStack] = useState([{ key: "created_at", dir: "desc" }]);
 
   const [resolveTarget, setResolveTarget] = useState(null);
@@ -85,6 +93,9 @@ export default function AdminPage() {
   const [resolutionSubmitting, setResolutionSubmitting] = useState(false);
   const [resolutionError, setResolutionError] = useState("");
   const previewRef = useRef(null);
+
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   useEffect(() => {
     if (authLoading) return;
@@ -278,8 +289,19 @@ export default function AdminPage() {
     }
   }
 
-  async function deleteReport(id, title) {
-    if (!confirm(`Delete report "${title}"? This cannot be undone.`)) return;
+  function requestDelete(id, title) {
+    setDeleteTarget({ id, title });
+  }
+
+  function closeDeleteConfirm() {
+    if (deleteBusy) return;
+    setDeleteTarget(null);
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget || deleteBusy) return;
+    const { id } = deleteTarget;
+    setDeleteBusy(true);
     setBusyId(id);
     setError("");
     try {
@@ -290,10 +312,13 @@ export default function AdminPage() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Delete failed");
       setReports((prev) => prev.filter((r) => r.id !== id));
+      setDeleteTarget(null);
       refreshAnalytics();
     } catch (err) {
       setError(err.message);
+      setDeleteTarget(null);
     } finally {
+      setDeleteBusy(false);
       setBusyId(null);
     }
   }
@@ -346,19 +371,19 @@ export default function AdminPage() {
   if (!user || user.role !== "admin") {
     return (
       <main>
-        <div className="max-w-xl mx-auto px-4 pt-16 pb-10">
-          <div className="glass-card p-10 text-center">
-            <span className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-400">
-              <PinIcon className="w-7 h-7" />
+        <div className="max-w-xl mx-auto px-4 pt-8 pb-10">
+          <div className={`${cardClass} p-8 text-center`}>
+            <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-400">
+              <PinIcon className="w-5 h-5" />
             </span>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            <h1 className={h2Class}>
               Admins only
             </h1>
-            <p className="mt-2 text-slate-600 dark:text-slate-300">
+            <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
               This console is for the FixMyArea admin team. Your reports and
               their progress live on your dashboard.
             </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
               <Link href="/dashboard" className={btnPrimary}>
                 My reports
               </Link>
@@ -374,302 +399,347 @@ export default function AdminPage() {
 
   const summary = analytics?.summary;
 
+  const tabs = [
+    { id: "overview", label: "Overview" },
+    { id: "reports", label: "Reports", count: reports.length },
+    { id: "insights", label: "Insights" },
+  ];
+
   return (
     <main>
       {/* Admin keeps max-w-7xl deliberately — the analytics grid and
           report cards use the width; every other page is max-w-6xl. */}
-      <div className="max-w-7xl mx-auto px-4 pt-10 pb-6 md:pt-14">
+      <div className="max-w-7xl mx-auto px-4 pt-6 pb-6 md:pt-8">
         <Reveal>
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+          <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
             <div>
               <p className={eyebrowClass}>
-                <span className="h-px w-6 bg-orange-500/60" aria-hidden="true" />
+                <span className="h-px w-5 bg-orange-500/60" aria-hidden="true" />
                 Admin Console
               </p>
-              <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.05] mt-2">
+              <h1 className={`${h1Class} mt-1.5`}>
                 City pulse
               </h1>
-              <p className="text-slate-600 dark:text-slate-300 mt-2">
+              <p className="text-[13px] text-slate-600 dark:text-slate-300 mt-1">
                 {user.name} · {user.email}
               </p>
             </div>
             <Link href="/" className={btnGhost}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4" aria-hidden="true">
-                <path d="m12 19-7-7 7-7" />
-                <path d="M19 12H5" />
-              </svg>
+              <ArrowLeftIcon className="w-4 h-4" />
               Home
             </Link>
           </div>
         </Reveal>
 
-        {error && <Alert className="mb-6">{error}</Alert>}
-        {analyticsError && <Alert className="mb-6">{analyticsError}</Alert>}
+        {error && <Alert className="mb-3">{error}</Alert>}
+        {analyticsError && <Alert className="mb-3">{analyticsError}</Alert>}
 
-        {loading && !analytics && <LoadingNote>Loading dashboard…</LoadingNote>}
+        <div className="sticky top-[calc(env(safe-area-inset-top)+3.75rem)] z-30 mb-4">
+          <div className="glass-nav inline-flex max-w-full rounded-full p-1">
+            <Tabs
+              tabs={tabs}
+              active={activeTab}
+              onChange={setActiveTab}
+              label="Admin sections"
+            />
+          </div>
+        </div>
 
-        {/* ---------- Analytics ---------- */}
-        {summary && (
-          <>
-            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 mb-6">
-              <StatCard label="Total Reports" value={summary.total} delay={0} />
-              <StatCard label="Pending" value={summary.pending} delay={60} />
-              <StatCard
-                label="Resolution Rate"
-                value={summary.resolution_rate}
-                suffix="%"
-                decimal
-                delay={120}
-              />
-              <StatCard
-                label="Avg. Resolution"
-                value={summary.avg_resolution_hours}
-                suffix="h"
-                decimal
-                delay={180}
-              />
-              <StatCard
-                label="New (7 days)"
-                value={summary.last_7_days}
-                delay={240}
-              />
-            </div>
+        {/* ---------- Overview ---------- */}
+        {activeTab === "overview" && (
+          <section aria-label="Overview">
+            {loading && !analytics ? (
+              <LoadingNote>Loading dashboard…</LoadingNote>
+            ) : summary ? (
+              <>
+                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 mb-3">
+                  <StatCard label="Total Reports" value={summary.total} delay={0} />
+                  <StatCard label="Pending" value={summary.pending} delay={60} />
+                  <StatCard
+                    label="Resolution Rate"
+                    value={summary.resolution_rate}
+                    suffix="%"
+                    decimal
+                    delay={120}
+                  />
+                  <StatCard
+                    label="Avg. Resolution"
+                    value={summary.avg_resolution_hours}
+                    suffix="h"
+                    decimal
+                    delay={180}
+                  />
+                  <StatCard
+                    label="New (7 days)"
+                    value={summary.last_7_days}
+                    delay={240}
+                  />
+                </div>
 
-            <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
-              <Reveal className="xl:col-span-2">
-                <div className="glass-card p-5 md:p-6 h-full">
-                  <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
-                    <h2 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
-                      Last 14 days
-                    </h2>
-                    <div className="flex items-center gap-4 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                      <span className="flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-full bg-sky-500" aria-hidden="true" />
-                        Created
-                      </span>
-                      <span className="flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" aria-hidden="true" />
-                        Resolved
-                      </span>
+                <div className="grid grid-cols-1 xl:grid-cols-3 gap-3">
+                  <Reveal className="xl:col-span-2">
+                    <div className={`${cardClass} p-4 h-full`}>
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-0.5">
+                        <h2 className={h3Class}>
+                          Last 14 days
+                        </h2>
+                        <div className="flex items-center gap-3 text-xs font-medium text-slate-600 dark:text-slate-300">
+                          <span className="flex items-center gap-1.5">
+                            <span className="h-2 w-2 rounded-full bg-sky-500" aria-hidden="true" />
+                            Created
+                          </span>
+                          <span className="flex items-center gap-1.5">
+                            <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+                            Resolved
+                          </span>
+                        </div>
+                      </div>
+                      <p className="text-[13px] text-slate-500 dark:text-slate-400 mb-3">
+                        Reports filed vs reports resolved each day.
+                      </p>
+                      <TrendChart trend={analytics.trend_14_days || []} />
                     </div>
-                  </div>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
-                    Reports filed vs reports resolved each day.
-                  </p>
-                  <TrendChart trend={analytics.trend_14_days || []} />
-                </div>
-              </Reveal>
+                  </Reveal>
 
-              <Reveal delay={100}>
-                <div className="glass-card p-5 md:p-6 h-full">
-                  <h2 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white mb-1">
-                    Severity mix
-                  </h2>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 mb-5">
-                    How serious the reported issues are.
-                  </p>
-                  <SeverityBars bySeverity={analytics.by_severity || []} />
+                  <Reveal delay={100}>
+                    <div className={`${cardClass} p-4 h-full`}>
+                      <h2 className={h3Class}>
+                        Oldest pending
+                      </h2>
+                      <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5 mb-3">
+                        Waiting the longest for a fix.
+                      </p>
+                      {(analytics.oldest_pending || []).length === 0 ? (
+                        <p className="text-[13px] text-slate-500 dark:text-slate-400">
+                          Nothing pending — the city is clear.
+                        </p>
+                      ) : (
+                        <ul className="flex flex-col gap-1">
+                          {analytics.oldest_pending.map((r) => (
+                            <li key={r.id}>
+                              <Link
+                                href={`/reports/${r.id}`}
+                                className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 min-h-9 transition hover:bg-white/60 dark:hover:bg-white/10"
+                              >
+                                <span className="min-w-0 flex-1">
+                                  <span className="block text-[13px] font-medium text-slate-900 dark:text-white truncate">
+                                    {r.title}
+                                  </span>
+                                  <span className="block text-xs text-slate-500 dark:text-slate-400">
+                                    {r.category_name} · {ageLabel(r.created_at)}
+                                  </span>
+                                </span>
+                                <StatusBadge status={r.status} />
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </Reveal>
                 </div>
-              </Reveal>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-10">
-              <Reveal>
-                <div className="glass-card p-5 md:p-6 h-full">
-                  <h2 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white mb-1">
-                    Category performance
-                  </h2>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 mb-5">
-                    Resolved out of total, per category.
-                  </p>
-                  <CategoryBars byCategory={analytics.by_category || []} />
-                </div>
-              </Reveal>
-
-              <Reveal delay={80}>
-                <div className="glass-card p-5 md:p-6 h-full">
-                  <h2 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white mb-1">
-                    Oldest pending
-                  </h2>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
-                    Waiting the longest for a fix.
-                  </p>
-                  {(analytics.oldest_pending || []).length === 0 ? (
-                    <p className="text-sm text-slate-500 dark:text-slate-400">
-                      Nothing pending — the city is clear.
-                    </p>
-                  ) : (
-                    <ul className="flex flex-col gap-2">
-                      {analytics.oldest_pending.map((r) => (
-                        <li key={r.id}>
-                          <Link
-                            href={`/reports/${r.id}`}
-                            className="flex items-center gap-3 rounded-2xl px-3 py-2.5 min-h-11 transition hover:bg-white/60 dark:hover:bg-white/10"
-                          >
-                            <span className="min-w-0 flex-1">
-                              <span className="block text-sm font-semibold text-slate-900 dark:text-white truncate">
-                                {r.title}
-                              </span>
-                              <span className="block text-xs text-slate-500 dark:text-slate-400">
-                                {r.category_name} · {ageLabel(r.created_at)}
-                              </span>
-                            </span>
-                            <StatusBadge status={r.status} />
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </Reveal>
-
-              <Reveal delay={160}>
-                <div className="glass-card p-5 md:p-6 h-full">
-                  <h2 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white mb-1">
-                    Top reporters
-                  </h2>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
-                    Citizens keeping the city honest.
-                  </p>
-                  {(analytics.top_reporters || []).length === 0 ? (
-                    <p className="text-sm text-slate-500 dark:text-slate-400">
-                      No reports yet.
-                    </p>
-                  ) : (
-                    <ul className="flex flex-col gap-2">
-                      {analytics.top_reporters.map((t, i) => (
-                        <li
-                          key={`${t.name}-${i}`}
-                          className="flex items-center gap-3 rounded-2xl px-3 py-2.5 min-h-11"
-                        >
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-teal-400 text-xs font-bold text-white">
-                            {(t.name || "A").slice(0, 1).toUpperCase()}
-                          </span>
-                          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900 dark:text-white">
-                            {t.name}
-                          </span>
-                          <span className="rounded-full bg-orange-500/15 px-2.5 py-1 text-xs font-bold text-orange-600 dark:text-orange-400">
-                            {t.reports}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </Reveal>
-            </div>
-          </>
+              </>
+            ) : (
+              <div className={`${cardClass} p-8 text-center`}>
+                <p className="text-sm text-slate-600 dark:text-slate-300">
+                  Analytics unavailable right now. Report management is on the
+                  Reports tab.
+                </p>
+              </div>
+            )}
+          </section>
         )}
 
-        {/* ---------- Report management ---------- */}
-        <Reveal>
-          <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white mb-4">
-            Manage reports
-          </h2>
-        </Reveal>
+        {/* ---------- Reports ---------- */}
+        {activeTab === "reports" && (
+          <section aria-label="Manage reports">
+            <h2 className={`${h2Class} mb-3`}>
+              Manage reports
+            </h2>
 
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400 mr-1">
-            Sort by
-          </span>
-          {SORT_COLUMNS.map((col) => {
-            const idx = sortStack.findIndex((s) => s.key === col.key);
-            const active = idx !== -1;
-            const sortEntry = active ? sortStack[idx] : null;
-            return (
-              <button
-                key={col.key}
-                onClick={(e) => handleSort(col.key, e.shiftKey)}
-                className={`${active ? chipActive : chipInactive} min-h-11`}
-                title="Click to sort · Shift+click to add as secondary sort"
-                aria-pressed={active}
-              >
-                {col.label}
-                {active && (
-                  <span className="ml-0.5 flex items-center" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" className={`w-3 h-3 ${sortEntry.dir === "asc" ? "" : "rotate-180"}`}>
-                      <path d="m18 15-6-6-6 6" />
-                    </svg>
-                    {sortStack.length > 1 && (
-                      <sup className="ml-0.5 text-[10px]">{idx + 1}</sup>
+            <div className="mb-2 flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 mr-1">
+                Sort by
+              </span>
+              {SORT_COLUMNS.map((col) => {
+                const idx = sortStack.findIndex((s) => s.key === col.key);
+                const active = idx !== -1;
+                const sortEntry = active ? sortStack[idx] : null;
+                return (
+                  <button
+                    key={col.key}
+                    onClick={(e) => handleSort(col.key, e.shiftKey)}
+                    className={active ? chipActive : chipInactive}
+                    title="Click to sort · Shift+click to add as secondary sort"
+                    aria-pressed={active}
+                  >
+                    {col.label}
+                    {active && (
+                      <span className="ml-0.5 flex items-center" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" className={`w-3 h-3 ${sortEntry.dir === "asc" ? "" : "rotate-180"}`}>
+                          <path d="m18 15-6-6-6 6" />
+                        </svg>
+                        {sortStack.length > 1 && (
+                          <sup className="ml-0.5 text-[10px]">{idx + 1}</sup>
+                        )}
+                      </span>
                     )}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-          {sortStack.length > 1 && (
-            <button
-              onClick={() => setSortStack([{ key: "created_at", dir: "desc" }])}
-              className="ml-1 min-h-11 px-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-orange-600 dark:hover:text-orange-400 underline underline-offset-4 transition"
-            >
-              reset
-            </button>
-          )}
-        </div>
-        <p className="mb-5 text-[13px] text-slate-500 dark:text-slate-400">
-          Click to sort by one column. Shift+click another column to add a secondary sort. Click the same column again to flip direction.
-        </p>
-
-        {sortedReports.length === 0 && !loading ? (
-          <div className="glass-card p-12 text-center">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full glass text-orange-500">
-              <PinIcon className="w-7 h-7" />
+                  </button>
+                );
+              })}
+              {sortStack.length > 1 && (
+                <button
+                  onClick={() => setSortStack([{ key: "created_at", dir: "desc" }])}
+                  className="ml-1 min-h-9 px-2 text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:text-orange-600 dark:hover:text-orange-400 underline underline-offset-4 transition"
+                >
+                  reset
+                </button>
+              )}
             </div>
-            <p className="text-slate-600 dark:text-slate-300 font-medium">
-              No reports yet.
+            <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
+              Click to sort by one column. Shift+click another column to add a secondary sort. Click the same column again to flip direction.
             </p>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4">
-            {sortedReports.map((r) => (
-              <ReportRow
-                key={r.id}
-                report={r}
-                busy={busyId === r.id}
-                onStatus={changeStatus}
-                onDelete={deleteReport}
-              />
-            ))}
-          </div>
+
+            {loading && reports.length === 0 ? (
+              <LoadingNote>Loading reports…</LoadingNote>
+            ) : sortedReports.length === 0 && !loading ? (
+              <div className={`${cardClass} p-8 text-center`}>
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full glass text-orange-500">
+                  <PinIcon className="w-5 h-5" />
+                </div>
+                <p className="text-sm text-slate-600 dark:text-slate-300 font-medium">
+                  No reports yet.
+                </p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3">
+                {sortedReports.map((r) => (
+                  <ReportRow
+                    key={r.id}
+                    report={r}
+                    busy={busyId === r.id}
+                    onStatus={changeStatus}
+                    onDelete={requestDelete}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* ---------- Insights ---------- */}
+        {activeTab === "insights" && (
+          <section aria-label="Insights">
+            {loading && !analytics ? (
+              <LoadingNote>Loading dashboard…</LoadingNote>
+            ) : analytics ? (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                <Reveal>
+                  <div className={`${cardClass} p-4 h-full`}>
+                    <h2 className={h3Class}>
+                      Category performance
+                    </h2>
+                    <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5 mb-3">
+                      Resolved out of total, per category.
+                    </p>
+                    <CategoryBars byCategory={analytics.by_category || []} />
+                  </div>
+                </Reveal>
+
+                <Reveal delay={80}>
+                  <div className={`${cardClass} p-4 h-full`}>
+                    <h2 className={h3Class}>
+                      Severity mix
+                    </h2>
+                    <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5 mb-3">
+                      How serious the reported issues are.
+                    </p>
+                    <SeverityBars bySeverity={analytics.by_severity || []} />
+                  </div>
+                </Reveal>
+
+                <Reveal delay={160}>
+                  <div className={`${cardClass} p-4 h-full`}>
+                    <h2 className={h3Class}>
+                      Top reporters
+                    </h2>
+                    <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5 mb-3">
+                      Citizens keeping the city honest.
+                    </p>
+                    {(analytics.top_reporters || []).length === 0 ? (
+                      <p className="text-[13px] text-slate-500 dark:text-slate-400">
+                        No reports yet.
+                      </p>
+                    ) : (
+                      <ul className="flex flex-col gap-1">
+                        {analytics.top_reporters.map((t, i) => (
+                          <li
+                            key={`${t.name}-${i}`}
+                            className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 min-h-9"
+                          >
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-teal-400 text-[11px] font-medium text-white">
+                              {(t.name || "A").slice(0, 1).toUpperCase()}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-slate-900 dark:text-white">
+                              {t.name}
+                            </span>
+                            <span className="rounded-full bg-orange-500/15 px-2 py-0.5 text-[11px] font-medium text-orange-600 dark:text-orange-400">
+                              {t.reports}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </Reveal>
+              </div>
+            ) : (
+              <div className={`${cardClass} p-8 text-center`}>
+                <p className="text-sm text-slate-600 dark:text-slate-300">
+                  Analytics unavailable right now. Report management is on the
+                  Reports tab.
+                </p>
+              </div>
+            )}
+          </section>
         )}
       </div>
 
       {resolveTarget && (
         <Modal onClose={closeResolveModal} label="Mark as Resolved">
-            <div className="flex items-start justify-between gap-4 mb-4">
+            <div className="flex items-start justify-between gap-3 mb-3">
               <div className="min-w-0">
                 <p className={eyebrowClass}>Resolve Report</p>
-                <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-1.5">
+                <h2 className={`${h2Class} mt-1`}>
                   Mark as Resolved
                 </h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 truncate">
+                <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                   {resolveTarget.title}
                 </p>
               </div>
               <button
                 onClick={closeResolveModal}
-                className="h-11 w-11 -mr-2 -mt-1 flex items-center justify-center shrink-0 rounded-full text-slate-500 dark:text-slate-400 hover:bg-white/60 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white transition active:scale-95"
+                className="h-9 w-9 -mr-1.5 -mt-0.5 flex items-center justify-center shrink-0 rounded-full text-slate-500 dark:text-slate-400 hover:bg-white/60 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white transition active:scale-95"
                 aria-label="Close"
               >
-                <XIcon className="w-5 h-5" />
+                <XIcon className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-sm text-slate-600 dark:text-slate-300 mb-5 leading-relaxed">
+            <p className="text-[13px] text-slate-600 dark:text-slate-300 mb-4 leading-relaxed">
               Upload a photo showing the fixed issue and write a short note. This proof will be visible to the community.
             </p>
 
-            {resolutionError && <Alert className="mb-4">{resolutionError}</Alert>}
+            {resolutionError && <Alert className="mb-3">{resolutionError}</Alert>}
 
-            <form onSubmit={submitResolution} className="space-y-5">
+            <form onSubmit={submitResolution} className="space-y-4">
               <div>
                 <label className={labelClass}>
                   Proof Photo *
                 </label>
 
                 {resolutionImagePreview ? (
-                  <div className="relative aspect-video glass rounded-3xl overflow-hidden">
+                  <div className="relative aspect-video glass rounded-2xl overflow-hidden">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={resolutionImagePreview}
@@ -686,15 +756,15 @@ export default function AdminPage() {
                         setResolutionImage(null);
                         setResolutionImagePreview(null);
                       }}
-                      className="absolute top-2.5 right-2.5 h-11 w-11 flex items-center justify-center bg-slate-950/60 backdrop-blur-md text-white rounded-full hover:bg-red-500/80 transition active:scale-95"
+                      className="absolute top-2 right-2 h-9 w-9 flex items-center justify-center bg-slate-950/60 text-white rounded-full hover:bg-red-500/80 transition active:scale-95"
                       aria-label="Remove photo"
                     >
                       <XIcon className="w-4 h-4" />
                     </button>
                   </div>
                 ) : (
-                  <label className="flex min-h-24 items-center justify-center gap-2 px-4 py-6 text-center text-sm font-semibold text-slate-700 dark:text-slate-200 glass rounded-3xl border-dashed hover:bg-white/60 dark:hover:bg-white/10 transition cursor-pointer">
-                    <CameraIcon className="w-5 h-5 text-orange-500" /> Click to upload proof photo
+                  <label className="flex min-h-20 items-center justify-center gap-2 px-4 py-4 text-center text-[13px] font-medium text-slate-700 dark:text-slate-200 glass rounded-2xl border-dashed hover:bg-white/60 dark:hover:bg-white/10 transition cursor-pointer">
+                    <CameraIcon className="w-4 h-4 text-orange-500" /> Click to upload proof photo
                     <input
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
@@ -726,7 +796,7 @@ export default function AdminPage() {
                 </p>
               </div>
 
-              <div className="flex gap-3 pt-1">
+              <div className="flex gap-2 pt-0.5">
                 <Button
                   type="button"
                   variant="secondary"
@@ -754,6 +824,20 @@ export default function AdminPage() {
             </form>
         </Modal>
       )}
+
+      <ConfirmModal
+        open={!!deleteTarget}
+        title="Delete report?"
+        message={
+          deleteTarget
+            ? `Delete report "${deleteTarget.title}"? This cannot be undone.`
+            : ""
+        }
+        confirmLabel="Delete"
+        busy={deleteBusy}
+        onConfirm={confirmDelete}
+        onClose={closeDeleteConfirm}
+      />
     </main>
   );
 }
@@ -761,8 +845,8 @@ export default function AdminPage() {
 function StatCard({ label, value, suffix = "", decimal = false, delay }) {
   return (
     <Reveal delay={delay}>
-      <div className="glass-card glass-card-hover p-5 h-full">
-        <p className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">
+      <div className={`${cardClass} glass-card-hover p-3.5 h-full`}>
+        <p className="text-xl font-medium tracking-tight text-slate-900 dark:text-white leading-none">
           {decimal ? (
             <>
               {Number(value).toLocaleString(undefined, {
@@ -775,7 +859,7 @@ function StatCard({ label, value, suffix = "", decimal = false, delay }) {
             <Counter value={value} suffix={suffix} />
           )}
         </p>
-        <p className="text-[13px] font-semibold text-slate-500 dark:text-slate-400 mt-2">
+        <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 mt-1.5">
           {label}
         </p>
       </div>
@@ -802,11 +886,11 @@ function SeverityDots({ severity }) {
 
 function ReportRow({ report: r, busy, onStatus, onDelete }) {
   return (
-    <article className="glass-card glass-card-hover p-5">
+    <article className={`${cardClass} glass-card-hover p-3.5`}>
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2 mb-1.5">
-            <span className="rounded-full bg-slate-900/5 dark:bg-white/10 px-2 py-0.5 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center gap-2 mb-1">
+            <span className="rounded-full bg-slate-900/5 dark:bg-white/10 px-2 py-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
               #{r.id}
             </span>
             <StatusBadge status={r.status} />
@@ -814,16 +898,16 @@ function ReportRow({ report: r, busy, onStatus, onDelete }) {
               {timeAgo(r.created_at)}
             </span>
           </div>
-          <h3 className="text-lg font-bold tracking-tight leading-snug">
+          <h3 className="text-[15px] font-medium tracking-tight leading-snug">
             <Link
               href={`/reports/${r.id}`}
-              className="inline-flex min-h-11 items-center text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 transition"
+              className="inline-flex min-h-9 items-center text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 transition"
             >
               {r.title}
             </Link>
           </h3>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-slate-600 dark:text-slate-300">
-            <span className="font-semibold">{r.category_name}</span>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
+            <span className="font-medium text-slate-700 dark:text-slate-200">{r.category_name}</span>
             <span>by {r.reporter_name}</span>
             {r.address && (
               <span className="flex items-center gap-1 min-w-0">
@@ -832,13 +916,13 @@ function ReportRow({ report: r, busy, onStatus, onDelete }) {
               </span>
             )}
             <SeverityDots severity={r.severity} />
-            <span className="flex items-center gap-1 font-semibold">
-              <HeartIcon className="w-4 h-4 text-rose-500" filled={r.support_count > 0} />
+            <span className="flex items-center gap-1 font-medium">
+              <HeartIcon className="w-3.5 h-3.5 text-rose-500" filled={r.support_count > 0} />
               {r.support_count ?? 0}
             </span>
             <span>
               Priority{" "}
-              <span className="font-bold text-slate-900 dark:text-white">
+              <span className="font-medium text-slate-900 dark:text-white">
                 {Number(r.priority_score).toFixed(1)}
               </span>
             </span>
@@ -846,7 +930,7 @@ function ReportRow({ report: r, busy, onStatus, onDelete }) {
         </div>
       </div>
 
-      <div className="mt-4 pt-4 border-t border-white/40 dark:border-white/10 flex flex-wrap items-center gap-2">
+      <div className="mt-3 pt-3 border-t border-white/40 dark:border-white/10 flex flex-wrap items-center gap-1.5">
         {ACTION_STATUSES.map((s) => {
           const active = r.status === s;
           return (
@@ -856,14 +940,14 @@ function ReportRow({ report: r, busy, onStatus, onDelete }) {
               disabled={busy || active}
               aria-pressed={active}
               aria-label={`Set status of report ${r.id} to ${STATUS_LABELS[s]}`}
-              className={`${active ? chipActive : chipInactive} min-h-11 disabled:cursor-default disabled:opacity-60`}
+              className={`${active ? chipActive : chipInactive} disabled:cursor-default disabled:opacity-60`}
             >
               {STATUS_LABELS[s]}
             </button>
           );
         })}
         {r.status === "resolved" ? (
-          <span className={`${chipActive} min-h-11 cursor-default`} aria-current="true">
+          <span className={`${chipActive} cursor-default`} aria-current="true">
             <CheckIcon className="w-3.5 h-3.5" />
             Resolved
           </span>
@@ -871,7 +955,7 @@ function ReportRow({ report: r, busy, onStatus, onDelete }) {
           <button
             onClick={() => onStatus(r.id, "resolved")}
             disabled={busy}
-            className={`${btnPrimary} min-h-11 px-5 py-2 text-[13px]`}
+            className={btnPrimary}
             aria-label={`Resolve report ${r.id}: ${r.title}`}
           >
             <CheckIcon className="w-4 h-4" />
@@ -895,7 +979,7 @@ function ReportRow({ report: r, busy, onStatus, onDelete }) {
 // Smooth SVG area/line chart: created (sky) vs resolved (emerald)
 // over the last 14 days. Paths draw themselves in on mount.
 const CHART_W = 640;
-const CHART_H = 220;
+const CHART_H = 190;
 const CHART_PAD = { top: 14, right: 14, bottom: 28, left: 30 };
 
 function TrendChart({ trend }) {
@@ -1012,6 +1096,7 @@ function TrendChart({ trend }) {
                 y={yy + 4}
                 textAnchor="end"
                 fontSize="11"
+                fontWeight="500"
                 className="fill-slate-500 dark:fill-slate-400"
               >
                 {Math.round(max * f)}
@@ -1027,7 +1112,7 @@ function TrendChart({ trend }) {
           d={createdPath}
           fill="none"
           stroke="#0ea5e9"
-          strokeWidth="3"
+          strokeWidth="2.5"
           strokeLinecap="round"
           pathLength="1"
           strokeDasharray="1"
@@ -1037,27 +1122,27 @@ function TrendChart({ trend }) {
           d={resolvedPath}
           fill="none"
           stroke="#10b981"
-          strokeWidth="3"
+          strokeWidth="2.5"
           strokeLinecap="round"
           pathLength="1"
           strokeDasharray="1"
         />
         {points.created.map(([cx, cy], i) => (
-          <circle key={`c${i}`} data-chart-dot cx={cx} cy={cy} r="3.5" fill="#0ea5e9" stroke="#fff" strokeWidth="1.5" />
+          <circle key={`c${i}`} data-chart-dot cx={cx} cy={cy} r="3" fill="#0ea5e9" stroke="#fff" strokeWidth="1.5" />
         ))}
         {points.resolved.map(([cx, cy], i) => (
-          <circle key={`r${i}`} data-chart-dot cx={cx} cy={cy} r="3.5" fill="#10b981" stroke="#fff" strokeWidth="1.5" />
+          <circle key={`r${i}`} data-chart-dot cx={cx} cy={cy} r="3" fill="#10b981" stroke="#fff" strokeWidth="1.5" />
         ))}
 
         {trend.length > 0 && (
           <>
-            <text x={PAD.left} y={H - 8} fontSize="11" className="fill-slate-500 dark:fill-slate-400">
+            <text x={PAD.left} y={H - 8} fontSize="11" fontWeight="500" className="fill-slate-500 dark:fill-slate-400">
               {dayLabel(trend[0].day)}
             </text>
-            <text x={W / 2} y={H - 8} textAnchor="middle" fontSize="11" className="fill-slate-500 dark:fill-slate-400">
+            <text x={W / 2} y={H - 8} textAnchor="middle" fontSize="11" fontWeight="500" className="fill-slate-500 dark:fill-slate-400">
               {dayLabel(trend[Math.floor(trend.length / 2)].day)}
             </text>
-            <text x={W - PAD.right} y={H - 8} textAnchor="end" fontSize="11" className="fill-slate-500 dark:fill-slate-400">
+            <text x={W - PAD.right} y={H - 8} textAnchor="end" fontSize="11" fontWeight="500" className="fill-slate-500 dark:fill-slate-400">
               {dayLabel(trend[trend.length - 1].day)}
             </text>
           </>
@@ -1075,25 +1160,25 @@ function CategoryBars({ byCategory }) {
   }, []);
 
   if (byCategory.length === 0) {
-    return <p className="text-sm text-slate-500 dark:text-slate-400">No categories yet.</p>;
+    return <p className="text-[13px] text-slate-500 dark:text-slate-400">No categories yet.</p>;
   }
 
   return (
-    <ul className="flex flex-col gap-4">
+    <ul className="flex flex-col gap-3">
       {byCategory.map((c) => {
         const pct = c.total === 0 ? 0 : Math.round((c.resolved / c.total) * 100);
         return (
           <li key={c.id}>
-            <div className="flex items-baseline justify-between gap-3 mb-1.5">
-              <span className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+            <div className="flex items-baseline justify-between gap-3 mb-1">
+              <span className="text-[13px] font-medium text-slate-900 dark:text-white truncate">
                 {c.name}
               </span>
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0">
                 {c.resolved}/{c.total} · {pct}%
               </span>
             </div>
             <div
-              className="h-2.5 rounded-full bg-slate-900/5 dark:bg-white/10 overflow-hidden"
+              className="h-2 rounded-full bg-slate-900/5 dark:bg-white/10 overflow-hidden"
               role="progressbar"
               aria-valuenow={pct}
               aria-valuemin={0}
@@ -1126,14 +1211,14 @@ function SeverityBars({ bySeverity }) {
   const max = Math.max(1, ...counts.map((c) => c.count));
 
   return (
-    <ul className="flex flex-col gap-3.5">
+    <ul className="flex flex-col gap-2.5">
       {counts.map(({ sev, count }) => (
-        <li key={sev} className="flex items-center gap-3">
-          <span className="w-14 shrink-0 text-[13px] font-semibold text-slate-600 dark:text-slate-300">
+        <li key={sev} className="flex items-center gap-2.5">
+          <span className="w-12 shrink-0 text-xs font-medium text-slate-600 dark:text-slate-300">
             Level {sev}
           </span>
           <div
-            className="h-2.5 flex-1 rounded-full bg-slate-900/5 dark:bg-white/10 overflow-hidden"
+            className="h-2 flex-1 rounded-full bg-slate-900/5 dark:bg-white/10 overflow-hidden"
             role="progressbar"
             aria-valuenow={count}
             aria-valuemin={0}
@@ -1148,7 +1233,7 @@ function SeverityBars({ bySeverity }) {
               }}
             />
           </div>
-          <span className="w-8 shrink-0 text-right text-sm font-bold text-slate-900 dark:text-white">
+          <span className="w-7 shrink-0 text-right text-[13px] font-medium text-slate-900 dark:text-white">
             {count}
           </span>
         </li>
