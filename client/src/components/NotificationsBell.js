@@ -103,37 +103,37 @@ export default function NotificationsBell() {
         }}
         aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
         aria-expanded={open}
-        className="relative h-11 w-11 flex items-center justify-center rounded-full glass text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-white/15 transition active:scale-95"
+        className="relative h-9 w-9 flex items-center justify-center rounded-full glass text-slate-700 dark:text-slate-200 hover:bg-white/80 dark:hover:bg-white/15 transition active:scale-95"
       >
-        <BellIcon className="w-5 h-5" />
+        <BellIcon className="w-4.5 h-4.5" />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white shadow">
+          <span className="absolute -top-0.5 -right-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-medium text-white">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="animate-pop-in absolute right-0 top-[calc(100%+10px)] w-[min(22rem,calc(100vw-2rem))] glass-strong rounded-3xl p-2 z-50 max-h-[70vh] overflow-y-auto">
-          <div className="flex items-center justify-between px-3 pt-2 pb-1">
-            <p className="font-bold tracking-tight text-slate-900 dark:text-white">
+        <div className="animate-pop-in absolute right-0 top-[calc(100%+8px)] w-[min(20rem,calc(100vw-2rem))] glass-strong rounded-2xl p-1.5 z-50 max-h-[70vh] overflow-y-auto">
+          <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1">
+            <p className="text-sm font-medium tracking-tight text-slate-900 dark:text-white">
               Notifications
             </p>
             {unread > 0 && (
               <button
                 onClick={markAllRead}
-                className="text-xs font-semibold text-orange-600 dark:text-orange-400 hover:underline min-h-8 px-1"
+                className="text-xs font-medium text-orange-600 dark:text-orange-400 hover:underline min-h-8 px-1"
               >
                 Mark all read
               </button>
             )}
           </div>
           {!loaded ? (
-            <p className="px-3 py-6 text-sm text-slate-500 dark:text-slate-400 text-center">
+            <p className="px-3 py-5 text-[13px] text-slate-500 dark:text-slate-400 text-center">
               Loading…
             </p>
           ) : items.length === 0 ? (
-            <p className="px-3 py-6 text-sm text-slate-500 dark:text-slate-400 text-center">
+            <p className="px-3 py-5 text-[13px] text-slate-500 dark:text-slate-400 text-center">
               No notifications yet. Updates on your reports will land here.
             </p>
           ) : (
@@ -143,25 +143,25 @@ export default function NotificationsBell() {
                   <Link
                     href={n.report_id ? `/reports/${n.report_id}` : "/dashboard"}
                     onClick={() => setOpen(false)}
-                    className={`flex gap-3 rounded-2xl px-3 py-3 transition hover:bg-white/60 dark:hover:bg-white/10 ${
+                    className={`flex gap-2.5 rounded-xl px-2.5 py-2.5 transition hover:bg-white/60 dark:hover:bg-white/10 ${
                       n.is_read ? "opacity-70" : ""
                     }`}
                   >
-                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-400">
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-400">
                       {n.type === "comment" ? (
-                        <ChatIcon className="w-4.5 h-4.5" />
+                        <ChatIcon className="w-4 h-4" />
                       ) : n.type === "status_changed" && n.payload?.new_status === "resolved" ? (
-                        <CheckIcon className="w-4.5 h-4.5" />
+                        <CheckIcon className="w-4 h-4" />
                       ) : (
-                        <PinIcon className="w-4.5 h-4.5" />
+                        <PinIcon className="w-4 h-4" />
                       )}
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-sm font-semibold text-slate-900 dark:text-white leading-snug">
+                      <span className="block text-[13px] font-medium text-slate-900 dark:text-white leading-snug">
                         {label(n)}
                       </span>
                       {n.report_title && (
-                        <span className="block text-[13px] text-slate-500 dark:text-slate-400 truncate">
+                        <span className="block text-xs text-slate-500 dark:text-slate-400 truncate">
                           {n.report_title}
                         </span>
                       )}
@@ -185,7 +185,7 @@ export default function NotificationsBell() {
           <Link
             href="/notifications"
             onClick={() => setOpen(false)}
-            className="mt-1 flex min-h-11 items-center justify-center rounded-2xl text-sm font-semibold text-orange-600 transition hover:bg-white/60 active:scale-95 dark:text-orange-400 dark:hover:bg-white/10"
+            className="mt-1 flex min-h-10 items-center justify-center rounded-xl text-[13px] font-medium text-orange-600 transition hover:bg-white/60 active:scale-95 dark:text-orange-400 dark:hover:bg-white/10"
           >
             View all notifications
           </Link>

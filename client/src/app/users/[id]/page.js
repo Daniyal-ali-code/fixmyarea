@@ -4,7 +4,15 @@ import { query } from "@/lib/db";
 import { parseIdParam } from "@/lib/http";
 import ReportCard from "@/components/ReportCard";
 import { Stagger } from "@/components/Motion";
-import { EmptyState, btnGhost, eyebrowClass } from "@/components/ui";
+import {
+  ArrowLeftIcon,
+  EmptyState,
+  btnGhost,
+  cardClass,
+  eyebrowClass,
+  h1Class,
+  h2Class,
+} from "@/components/ui";
 
 async function getPublicProfile(userId) {
   try {
@@ -87,7 +95,7 @@ export default async function PublicProfilePage({ params }) {
 
   const { user, stats, reports } = profile;
 
-  const statCards = [
+  const statItems = [
     { label: "Reports filed", value: stats.total_reports },
     { label: "Resolved", value: stats.resolved_reports },
     { label: "Supports given", value: stats.total_supports_given },
@@ -96,40 +104,36 @@ export default async function PublicProfilePage({ params }) {
 
   return (
     <main>
-      <div className="max-w-6xl mx-auto px-4 pt-10 pb-8 md:pt-14">
-        <Link
-          href="/reports"
-          className="glass inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-slate-700 transition active:scale-95 dark:text-slate-200"
-        >
-          ← Back to reports
+      <div className="max-w-6xl mx-auto px-4 pt-5 pb-6">
+        <Link href="/reports" className={`${btnGhost} -ml-2`}>
+          <ArrowLeftIcon className="w-4 h-4" />
+          Back to reports
         </Link>
 
-        <div className="glass-card mt-6 p-8 md:p-10">
-          <div className="flex flex-wrap items-center gap-5">
-            <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-rose-500 text-2xl font-extrabold text-white shadow-lg shadow-orange-500/30">
+        <div className={`${cardClass} mt-3 p-4`}>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-rose-500 text-base font-medium text-white">
               {initials(user.name)}
             </span>
             <div className="min-w-0">
-              <p className={eyebrowClass}>
-                <span className="h-px w-6 bg-orange-500/60" aria-hidden="true" />
+              <p className={`${eyebrowClass} mb-1`}>
+                <span className="h-px w-5 bg-orange-500/60" aria-hidden="true" />
                 {user.role === "admin" ? "FixMyArea Admin" : "Citizen"}
               </p>
-              <h1 className="mt-1 text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                {user.name}
-              </h1>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400" suppressHydrationWarning>
+              <h1 className={h1Class}>{user.name}</h1>
+              <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400" suppressHydrationWarning>
                 Member since {formatDate(user.created_at)}
               </p>
             </div>
           </div>
 
-          <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">
-            {statCards.map((s) => (
-              <div key={s.label} className="glass rounded-3xl px-4 py-4 text-center">
-                <p className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+          <div className="mt-3 pt-3 border-t border-slate-200/70 dark:border-white/10 grid grid-cols-2 gap-3 md:grid-cols-4">
+            {statItems.map((s) => (
+              <div key={s.label} className="min-w-0">
+                <p className="text-xl font-medium leading-none text-slate-900 dark:text-white">
                   {s.value}
                 </p>
-                <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
                   {s.label}
                 </p>
               </div>
@@ -137,12 +141,14 @@ export default async function PublicProfilePage({ params }) {
           </div>
         </div>
 
-        <h2 className="mt-10 mb-4 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-          Reported issues
-        </h2>
+        <div className="mt-5 mb-3 flex flex-wrap items-baseline gap-2">
+          <h2 className={h2Class}>Reported issues</h2>
+          <span className="text-[13px] text-slate-500 dark:text-slate-400">
+            {stats.total_reports}
+          </span>
+        </div>
         {reports.length === 0 ? (
           <EmptyState
-            title="No reports yet"
             action={
               <Link href="/reports" className={btnGhost}>
                 Browse reports
@@ -153,13 +159,13 @@ export default async function PublicProfilePage({ params }) {
           </EmptyState>
         ) : (
           <>
-            <Stagger className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <Stagger className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {reports.map((r) => (
                 <ReportCard key={r.id} report={r} />
               ))}
             </Stagger>
             {stats.total_reports > reports.length && (
-              <p className="mt-5 text-sm text-slate-500 dark:text-slate-400">
+              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
                 Showing {reports.length} of {stats.total_reports} reports
               </p>
             )}

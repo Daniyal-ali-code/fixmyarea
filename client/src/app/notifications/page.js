@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Tabs from "@/components/Tabs";
 import { useAuth } from "@/components/AuthProvider";
 import { Reveal } from "@/components/Motion";
 import {
@@ -10,13 +11,15 @@ import {
   Button,
   EmptyState,
   LoadingNote,
-  BellIcon,
   CheckIcon,
   ChatIcon,
   HeartIcon,
   PinIcon,
   btnGhost,
+  cardClass,
   eyebrowClass,
+  h1Class,
+  textLinkClass,
 } from "@/components/ui";
 import { STATUS_LABELS } from "@/lib/status";
 
@@ -44,7 +47,7 @@ function label(n) {
 }
 
 function TypeIcon({ type }) {
-  const cls = "w-5 h-5";
+  const cls = "w-4 h-4";
   if (type === "comment") return <ChatIcon className={cls} />;
   if (type === "support") return <HeartIcon className={cls} />;
   if (type === "new_report") return <PinIcon className={cls} />;
@@ -58,6 +61,7 @@ export default function NotificationsPage() {
   const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [tab, setTab] = useState("all");
 
   useEffect(() => {
     if (authLoading) return;
@@ -118,27 +122,35 @@ export default function NotificationsPage() {
   if (authLoading || loading) {
     return (
       <main>
-        <div className="max-w-3xl mx-auto px-4 pt-10">
+        <div className="max-w-3xl mx-auto px-4 pt-6">
           <LoadingNote>Loading notifications…</LoadingNote>
         </div>
       </main>
     );
   }
 
+  const visible =
+    tab === "unread"
+      ? notifications.filter((n) => !n.is_read)
+      : notifications;
+
+  const tabs = [
+    { id: "all", label: "All" },
+    { id: "unread", label: "Unread", count: unread },
+  ];
+
   return (
     <main>
-      <div className="max-w-3xl mx-auto px-4 pt-10 pb-8 md:pt-14">
+      <div className="max-w-3xl mx-auto px-4 pt-5 pb-6">
         <Reveal>
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+          <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
             <div>
-              <p className={eyebrowClass}>
-                <span className="h-px w-6 bg-orange-500/60" aria-hidden="true" />
+              <p className={`${eyebrowClass} mb-1`}>
+                <span className="h-px w-5 bg-orange-500/60" aria-hidden="true" />
                 Inbox
               </p>
-              <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.05] mt-2">
-                Notifications
-              </h1>
-              <p className="mt-2 text-slate-600 dark:text-slate-300">
+              <h1 className={h1Class}>Notifications</h1>
+              <p className="mt-1 text-[13px] text-slate-600 dark:text-slate-300">
                 {unread > 0 ? `${unread} unread` : "All caught up"}
               </p>
             </div>
@@ -150,11 +162,14 @@ export default function NotificationsPage() {
           </div>
         </Reveal>
 
-        {error && <Alert>{error}</Alert>}
+        <div className="mb-3">
+          <Tabs tabs={tabs} active={tab} onChange={setTab} label="Filter notifications" />
+        </div>
+
+        {error && <Alert className="mb-3">{error}</Alert>}
 
         {notifications.length === 0 ? (
           <EmptyState
-            title="No notifications yet"
             action={
               <Link href="/reports" className={btnGhost}>
                 Browse reports
@@ -164,17 +179,29 @@ export default function NotificationsPage() {
             When an admin updates one of your reports, or a neighbour comments or
             supports it, you will see it here.
           </EmptyState>
+        ) : visible.length === 0 ? (
+          <div className={`${cardClass} p-4 text-center animate-fade-in`}>
+            <p className="text-[13px] text-slate-600 dark:text-slate-300 font-medium mb-3">
+              No unread notifications. You are all caught up.
+            </p>
+            <button onClick={() => setTab("all")} className={btnGhost}>
+              Show all notifications
+            </button>
+          </div>
         ) : (
-          <ul className="space-y-3">
-            {notifications.map((n) => (
+          <ul className="space-y-2">
+            {visible.map((n) => (
               <li key={n.id}>
                 <div
-                  className={`glass-card flex items-start gap-4 p-5 transition ${
-                    n.is_read ? "opacity-70" : "ring-1 ring-orange-500/30"
+                  className={`${cardClass} relative overflow-hidden flex items-start gap-3 p-3 transition ${
+                    n.is_read ? "opacity-70" : ""
                   }`}
                 >
+                  {!n.is_read && (
+                    <span className="absolute left-0 top-0 h-full w-1 bg-orange-500" aria-hidden="true" />
+                  )}
                   <span
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
                       n.is_read
                         ? "bg-slate-500/10 text-slate-500 dark:text-slate-400"
                         : "bg-orange-500/15 text-orange-600 dark:text-orange-400"
@@ -183,31 +210,28 @@ export default function NotificationsPage() {
                     <TypeIcon type={n.type} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-slate-900 dark:text-white">
+                    <p className="flex items-center gap-1.5 text-[13px] font-medium leading-snug text-slate-900 dark:text-white">
                       {label(n)}
+                      {!n.is_read && (
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-orange-500" aria-hidden="true" />
+                      )}
                     </p>
                     {n.report_title && (
-                      <p className="mt-0.5 truncate text-sm text-slate-600 dark:text-slate-300">
+                      <p className="mt-0.5 truncate text-xs text-slate-600 dark:text-slate-300">
                         {n.report_title}
                       </p>
                     )}
-                    <p className="mt-1 text-xs text-slate-400 dark:text-slate-500" suppressHydrationWarning>
+                    <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500" suppressHydrationWarning>
                       {timeAgo(n.created_at)}
                     </p>
                     {n.report_id && (
-                      <Link
-                        href={`/reports/${n.report_id}`}
-                        className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-orange-600 hover:underline dark:text-orange-400"
-                      >
+                      <Link href={`/reports/${n.report_id}`} className={`${textLinkClass} mt-1`}>
                         View report
                       </Link>
                     )}
                   </div>
                   {!n.is_read && (
-                    <button
-                      onClick={() => markRead(n.id)}
-                      className="inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-semibold text-slate-600 transition hover:text-orange-600 active:scale-95 dark:text-slate-300 dark:hover:text-orange-400"
-                    >
+                    <button onClick={() => markRead(n.id)} className={`${btnGhost} shrink-0`}>
                       Mark read
                     </button>
                   )}
