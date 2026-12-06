@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 
 // Compact glass dialog: bottom sheet on phones, centred dialog on
 // desktop. Backdrop click and Escape close it; body scroll locks
-// while open.
+// while open. Portalled to <body> so it always paints above the
+// sticky header and bottom nav regardless of ancestor stacking
+// contexts (reveal animations create them).
 export default function Modal({ onClose, label, children }) {
   const panelRef = useRef(null);
 
@@ -22,9 +25,11 @@ export default function Modal({ onClose, label, children }) {
     };
   }, [onClose]);
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm flex items-end sm:items-center justify-center sm:px-4 sm:py-6 overflow-y-auto animate-fade-in"
+      className="fixed inset-0 z-[70] bg-slate-950/40 backdrop-blur-sm flex items-end sm:items-center justify-center sm:px-4 sm:py-6 overflow-y-auto animate-fade-in"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -39,6 +44,7 @@ export default function Modal({ onClose, label, children }) {
       >
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

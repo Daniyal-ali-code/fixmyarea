@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { XIcon } from "./ui";
 
 // Slide-over panel: right-side drawer on sm+, bottom sheet on
 // phones. Backdrop click and Escape close it; body scroll locks
 // while open. Used for filters and other secondary panels so the
-// page itself stays slim.
+// page itself stays slim. Portalled to <body> so it paints above
+// the sticky header and bottom nav (ancestor reveal animations
+// create stacking contexts that would otherwise trap it).
 export default function Drawer({ open, onClose, title, children, footer }) {
   const panelRef = useRef(null);
 
@@ -25,11 +28,11 @@ export default function Drawer({ open, onClose, title, children, footer }) {
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-[70] bg-slate-950/40 backdrop-blur-sm animate-fade-in"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -63,6 +66,7 @@ export default function Drawer({ open, onClose, title, children, footer }) {
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
