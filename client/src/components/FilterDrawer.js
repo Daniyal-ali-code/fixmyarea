@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Drawer from "./Drawer";
 import { chipActive, chipInactive, btnPrimary, btnGhost } from "./ui";
@@ -24,14 +24,19 @@ export default function FilterDrawer({ open, onClose, filters, categories }) {
   const [status, setStatus] = useState(filters.status);
   const [categoryId, setCategoryId] = useState(filters.category_id);
   const [sort, setSort] = useState(filters.sort);
+  const [wasOpen, setWasOpen] = useState(false);
 
-  useEffect(() => {
-    if (open) {
-      setStatus(filters.status);
-      setCategoryId(filters.category_id);
-      setSort(filters.sort);
-    }
-  }, [open, filters.status, filters.category_id, filters.sort]);
+  // Reset staged picks each time the drawer opens (adjust state
+  // during render when the open prop flips — no effect needed).
+  if (open && !wasOpen) {
+    setWasOpen(true);
+    setStatus(filters.status);
+    setCategoryId(filters.category_id);
+    setSort(filters.sort);
+  }
+  if (!open && wasOpen) {
+    setWasOpen(false);
+  }
 
   const categoryOptions = [
     { value: "", label: "All" },
