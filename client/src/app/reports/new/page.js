@@ -311,12 +311,12 @@ export default function NewReportPage() {
             console.error("Report photo upload failed:", imgData);
             // The report itself is already safely stored. Never delete a
             // citizen's report just because its optional photos failed.
-            router.push(`/reports/${newReportId}?photoUpload=failed`);
+            router.push(`/reports/${newReportId}?photoUpload=failed&reason=${encodeURIComponent([imgData.error, imgData.detail].filter(Boolean).join(": ").slice(0, 180))}`);
             return;
           }
         } catch (imgErr) {
           console.error("Report photo upload error:", imgErr);
-          router.push(`/reports/${newReportId}?photoUpload=failed`);
+          router.push(`/reports/${newReportId}?photoUpload=failed&reason=${encodeURIComponent(imgErr.message || "Network error")}`);
           return;
         }
       }
