@@ -902,7 +902,7 @@ export default function NewReportPage() {
 
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || processingPhotos}
                   className={`${btnPrimary} mt-4 w-full`}
                 >
                   {submitting ? (
