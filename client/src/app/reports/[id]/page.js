@@ -8,6 +8,7 @@ import { ReportGallery } from "@/components/Lightbox";
 import StatusTimeline from "@/components/StatusTimeline";
 import ShareButtons from "@/components/ShareButtons";
 import CommentsSection from "@/components/CommentsSection";
+import ReportOwnerActions from "@/components/ReportOwnerActions";
 import { Reveal } from "@/components/Motion";
 import {
   StatusBadge,
@@ -163,8 +164,9 @@ function MetaRow({ icon, label, children }) {
   );
 }
 
-export default async function ReportDetailPage({ params }) {
+export default async function ReportDetailPage({ params, searchParams }) {
   const { id } = await params;
+  const search = searchParams ? await searchParams : {};
   const report = await getReport(id);
 
   if (!report) {
@@ -319,6 +321,12 @@ export default async function ReportDetailPage({ params }) {
 
           {/* ------- side column ------- */}
           <div className="space-y-4 lg:sticky lg:top-24">
+            <ReportOwnerActions
+              reportId={report.id}
+              reportUserId={report.user_id}
+              imageCount={images.length}
+              photoUploadFailed={search.photoUpload === "failed"}
+            />
             <Reveal>
               <section className={`${cardClass} p-4 text-center`}>
                 {isResolved ? (
