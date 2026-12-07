@@ -3,6 +3,8 @@ import { query, logDbError } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 import { parseIdParam } from '@/lib/http';
 import { deleteByUrl } from '@/lib/storage';
+import { parseJsonBody } from '@/lib/http';
+import { computePriority } from '@/lib/priority.service';
 
 export async function GET(request, { params }) {
   try {
@@ -103,5 +105,104 @@ export async function DELETE(request, { params }) {
   } catch (err) {
     logDbError('deleteReport', err);
     return NextResponse.json({ error: 'Failed to delete report' }, { status: 500 });
+  }
+}
+
+
+// Owner (or admin) can correct report details. Status and resolution data
+// remain controlled by the moderation workflow.
+export async function PATCH(request, { params }) {
+  try {
+    const user = await getUserFromRequest(request);
+    if (!user) {
+      return NextResponse.json({ error: 'No token provided' }, { status: 401 });
+    }
+
+    const { id } = await params;
+    const reportId = parseIdParam(id);
+    if (reportId === null) {
+      return NextResponse.json({ error: 'Invalid report id' }, { status: 400 });
+    }
+
+    const { body, error } = await parseJsonBody(request);
+    if (error) {
+      return NextResponse.json({ error }, { status: 400 });
+    }
+
+    const title = typeof body.title === 'string' ? body.title.trim() : '';
+    const description = typeof body.description === 'string' ? body.description.trim() : '';
+    const address = body.address == null ? null : String(body.address).trim();
+    const categoryId = Number(body.category_id);
+    const latitude = Number(body.latitude);
+    const longitude = Number(body.longitude);
+    const severity = Number(body.severity);
+
+    if (!title || title.length > 150) {
+      return NextResponse.json({ error: 'Title is required and must be 150 characters or fewer' }, { status: 400 });
+    }
+    if (!description || description.length > 2000) {
+      return NextResponse.json({ error: 'Description is required and must be 2000 characters or fewer' }, { status: 400 });
+    }
+    if (address && address.length > 300) {
+      return NextResponse.json({ error: 'Address must be 300 characters or fewer' }, { status: 400 });
+    }
+    if (!Number.isInteger(categoryId)) {
+      return NextResponse.json({ error: 'Select a valid category' }, { status: 400 });
+    }
+    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+      return NextResponse.json({ error: 'Latitude must be between -90 and 90' }, { status: 400 });
+    }
+    if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+      return NextResponse.json({ error: 'Longitude must be between -180 and 180' }, { status: 400 });
+    }
+    if (!Number.isInteger(severity) || severity < 1 || severity > 5) {
+      return NextResponse.json({ error: 'Severity must be between 1 and 5' }, { status: 400 });
+    }
+
+    const existing = await query(
+      'SELECT user_id, status FROM reports WHERE id = $1',
+      [reportId]
+    );
+    if (existing.rows.length === 0) {
+      return NextResponse.json({ error: 'Report not found' }, { status: 404 });
+    }
+    if (user.role !== 'admin' && existing.rows[0].user_id !== user.id) {
+      return NextResponse.json({ error: 'You can only edit your own reports' }, { status: 403 });
+    }
+    if (existing.rows[0].status === 'resolved') {
+      return NextResponse.json({ error: 'Resolved reports can no longer be edited' }, { status: 409 });
+    }
+
+    const category = await query('SELECT id FROM categories WHERE id = $1', [categoryId]);
+    if (category.rows.length === 0) {
+      return NextResponse.json({ error: 'Select a valid category' }, { status: 400 });
+    }
+
+    const { rows } = await query(
+      `UPDATE reports
+       SET title = $1,
+           description = $2,
+           category_id = $3,
+           latitude = $4,
+           longitude = $5,
+           address = $6,
+           severity = $7,
+           updated_at = NOW()
+       WHERE id = $8
+       RETURNING *`,
+      [title, description, categoryId, latitude, longitude, address || null, severity, reportId]
+    );
+
+    try {
+      const score = await computePriority(reportId);
+      if (score !== null) rows[0].priority_score = score;
+    } catch (priorityErr) {
+      logDbError('computePriority after report edit failed', priorityErr);
+    }
+
+    return NextResponse.json({ report: rows[0] });
+  } catch (err) {
+    logDbError('updateReport', err);
+    return NextResponse.json({ error: 'Failed to update report' }, { status: 500 });
   }
 }
