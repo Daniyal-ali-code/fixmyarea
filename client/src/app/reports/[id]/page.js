@@ -326,6 +326,7 @@ export default async function ReportDetailPage({ params, searchParams }) {
               reportUserId={report.user_id}
               imageCount={images.length}
               photoUploadFailed={search.photoUpload === "failed"}
+              photoUploadError={search.reason || ""}
             />
             <Reveal>
               <section className={`${cardClass} p-4 text-center`}>
