@@ -164,9 +164,7 @@ export async function POST(request, { params }) {
       }
     }
     logDbError('uploadImages', err);
-    const detail = String(err?.message || "Unknown storage error")
-      .replace(/postgres(?:ql)?:\\/\\/[^\\s'"]+/gi, "database connection")
-      .slice(0, 240);
+    const detail = String(err?.message || "Unknown storage error").slice(0, 240);
     return NextResponse.json(
       { error: "Failed to upload images", detail },
       { status: 500 }
