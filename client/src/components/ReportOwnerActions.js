@@ -10,6 +10,7 @@ import { btnSecondary } from "@/components/ui";
 export default function ReportOwnerActions({
   reportId,
   reportUserId,
+  reportStatus,
   imageCount = 0,
   photoUploadFailed = false,
   photoUploadError = "",
@@ -108,10 +109,11 @@ export default function ReportOwnerActions({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Link href={`/reports/${reportId}/edit`} className={btnSecondary}>
-          Edit report
-        </Link>
-        {imageCount < 3 && (
+        {reportStatus !== "resolved" && (
+          <Link href={`/reports/${reportId}/edit`} className={btnSecondary}>
+            Edit report
+          </Link>
+        )}
           <>
             <button type="button" className={btnSecondary} disabled={uploading} onClick={() => cameraInput.current?.click()}>
               Take a photo
