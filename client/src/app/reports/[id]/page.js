@@ -324,6 +324,7 @@ export default async function ReportDetailPage({ params, searchParams }) {
             <ReportOwnerActions
               reportId={report.id}
               reportUserId={report.user_id}
+              reportStatus={report.status}
               imageCount={images.length}
               photoUploadFailed={search.photoUpload === "failed"}
               photoUploadError={search.reason || ""}
