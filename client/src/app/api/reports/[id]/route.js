@@ -148,10 +148,10 @@ export async function PATCH(request, { params }) {
     if (!Number.isInteger(categoryId)) {
       return NextResponse.json({ error: 'Select a valid category' }, { status: 400 });
     }
-    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+    if (body.latitude == null || !Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
       return NextResponse.json({ error: 'Latitude must be between -90 and 90' }, { status: 400 });
     }
-    if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+    if (body.longitude == null || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
       return NextResponse.json({ error: 'Longitude must be between -180 and 180' }, { status: 400 });
     }
     if (!Number.isInteger(severity) || severity < 1 || severity > 5) {
