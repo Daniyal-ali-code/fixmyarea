@@ -114,6 +114,7 @@ export default function ReportOwnerActions({
             Edit report
           </Link>
         )}
+        {imageCount < 3 && (
           <>
             <button type="button" className={btnSecondary} disabled={uploading} onClick={() => cameraInput.current?.click()}>
               Take a photo
