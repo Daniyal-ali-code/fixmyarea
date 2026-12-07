@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import { prepareReportImage } from "@/lib/prepare-report-image";
-import { btnPrimary, btnSecondary } from "@/components/ui";
+import { btnSecondary } from "@/components/ui";
 
 export default function ReportOwnerActions({
   reportId,
