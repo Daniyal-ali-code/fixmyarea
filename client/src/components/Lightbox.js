@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import ReportImage from "./ReportImage";
 import { CameraIcon, XIcon } from "./ui";
 
@@ -198,15 +199,18 @@ export function ReportGallery({ images, title }) {
         </div>
       )}
 
-      {open && (
-        <Lightbox
-          images={images}
-          index={active}
-          title={title}
-          onClose={() => setOpen(false)}
-          onNavigate={setActive}
-        />
-      )}
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <Lightbox
+            images={images}
+            index={active}
+            title={title}
+            onClose={() => setOpen(false)}
+            onNavigate={setActive}
+          />,
+          document.body
+        )}
     </div>
   );
 }
