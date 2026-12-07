@@ -14,7 +14,7 @@ import {
 export const runtime = "nodejs";
 
 const MAX_FILES_PER_REQUEST = 3;
-const MAX_REQUEST_BYTES = MAX_FILES_PER_REQUEST * MAX_IMAGE_BYTES + 256 * 1024;
+const MAX_REQUEST_BYTES = 4 * 1024 * 1024;
 
 async function readFormDataWithinLimit(request) {
   const declaredLength = Number(request.headers.get("content-length"));
