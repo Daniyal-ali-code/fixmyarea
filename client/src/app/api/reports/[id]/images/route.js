@@ -14,6 +14,7 @@ import {
 export const runtime = "nodejs";
 
 const MAX_FILES_PER_REQUEST = 3;
+const MAX_REPORT_IMAGE_BYTES = Math.floor(1.25 * 1024 * 1024);
 const MAX_REQUEST_BYTES = 4 * 1024 * 1024;
 
 async function readFormDataWithinLimit(request) {
@@ -114,7 +115,7 @@ export async function POST(request, { params }) {
           { status: 400 }
         );
       }
-      if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) {
+      if (file.size <= 0 || file.size > MAX_REPORT_IMAGE_BYTES) {
         return NextResponse.json(
           { error: `Invalid file size: ${file.name}. Each image must be no larger than 1.25 MB after processing.` },
           { status: 400 }
