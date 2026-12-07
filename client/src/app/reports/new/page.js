@@ -485,7 +485,7 @@ export default function NewReportPage() {
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => submitReport(true)}
-                disabled={submitting}
+                disabled={submitting || processingPhotos}
                 className={btnPrimary}
               >
                 {submitting ? (
@@ -784,7 +784,11 @@ export default function NewReportPage() {
                   </div>
                 )}
 
-                {processingPhotos && (\n                  <p className="mt-2 text-xs text-orange-600 dark:text-orange-300" role="status">Preparing photos on this device…</p>\n                )}\n\n                {photos.length < 3 && (
+                {processingPhotos && (
+                  <p className="mt-2 text-xs text-orange-600 dark:text-orange-300" role="status">Preparing photos on this device…</p>
+                )}
+
+                {photos.length < 3 && (
                   <label className="flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-orange-500/40 bg-orange-500/[0.06] px-3 py-3 text-center transition hover:bg-orange-500/10 active:scale-[0.99]">
                     <span className="glass flex h-9 w-9 items-center justify-center rounded-full text-orange-500">
                       <CameraIcon className="w-5 h-5" />
@@ -798,8 +802,7 @@ export default function NewReportPage() {
                     <input
                       type="file"
                       accept="image/*,.heic,.heif"
-                      capture="environment"
-                      multiple
+                                            multiple
                       onChange={handlePhotosChange}
                       className="hidden"
                     />
