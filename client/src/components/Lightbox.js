@@ -34,21 +34,69 @@ function Lightbox({ images, index, title, onClose, onNavigate }) {
     [index, total, onNavigate]
   );
 
+  // Keep the latest handlers without restarting the modal lifecycle
+  // whenever the selected image changes.
+  const onCloseRef = useRef(onClose);
+  const goRef = useRef(go);
+  onCloseRef.current = onClose;
+  goRef.current = go;
+
+  // Lock both the document and body for desktop/mobile browsers, and
+  // preserve the exact scroll position when the viewer is dismissed.
   useEffect(() => {
     closeRef.current?.focus();
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    function onKey(e) {
-      if (e.key === "Escape") onClose();
-      if (e.key === "ArrowRight") go(1);
-      if (e.key === "ArrowLeft") go(-1);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKey);
+
+    const html = document.documentElement;
+    const body = document.body;
+    const scrollY = window.scrollY;
+    const previousHtml = {
+      overflow: html.style.overflow,
+      overscrollBehavior: html.style.overscrollBehavior,
     };
-  }, [go, onClose]);
+    const previousBody = {
+      overflow: body.style.overflow,
+      position: body.style.position,
+      top: body.style.top,
+      left: body.style.left,
+      right: body.style.right,
+      width: body.style.width,
+      overscrollBehavior: body.style.overscrollBehavior,
+    };
+
+    html.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
+    body.style.overflow = "hidden";
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.left = "0";
+    body.style.right = "0";
+    body.style.width = "100%";
+    body.style.overscrollBehavior = "none";
+
+    return () => {
+      Object.assign(html.style, previousHtml);
+      Object.assign(body.style, previousBody);
+
+      // Override the page's smooth-scroll setting for this restoration.
+      const previousScrollBehavior = html.style.scrollBehavior;
+      html.style.scrollBehavior = "auto";
+      window.scrollTo(0, scrollY);
+      html.style.scrollBehavior = previousScrollBehavior;
+    };
+  }, []);
+
+  // Keyboard handling is independent from scroll locking and remains
+  // registered for the entire lifetime of the lightbox.
+  useEffect(() => {
+    function onKey(e) {
+      if (e.key === "Escape") onCloseRef.current();
+      if (e.key === "ArrowRight") goRef.current(1);
+      if (e.key === "ArrowLeft") goRef.current(-1);
+    }
+
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const current = images[index];
 
