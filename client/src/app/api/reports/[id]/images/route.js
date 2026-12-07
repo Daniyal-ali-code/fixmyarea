@@ -7,52 +7,34 @@ import { deleteFromBucket, uploadToBucket } from "@/lib/storage";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
   ALLOWED_IMAGE_TYPES,
-  MAX_IMAGE_BYTES,
   extensionForImage,
 } from "@/lib/upload";
 
 export const runtime = "nodejs";
 
 const MAX_FILES_PER_REQUEST = 3;
+const MAX_REPORT_IMAGE_BYTES = Math.floor(1.25 * 1024 * 1024);
 const MAX_REQUEST_BYTES = 4 * 1024 * 1024;
 
 async function readFormDataWithinLimit(request) {
   const declaredLength = Number(request.headers.get("content-length"));
   if (Number.isFinite(declaredLength) && declaredLength > MAX_REQUEST_BYTES) {
-    return { error: "Upload request is too large", status: 413 };
+    return { error: "Upload request is too large. Please attach fewer or smaller photos.", status: 413 };
   }
 
-  if (!request.body) return { error: "Missing request body", status: 400 };
-
-  const reader = request.body.getReader();
-  const chunks = [];
-  let total = 0;
-
   try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > MAX_REQUEST_BYTES) {
-        await reader.cancel();
-        return { error: "Upload request is too large", status: 413 };
-      }
-      chunks.push(Buffer.from(value));
+    const formData = await request.formData();
+    const files = formData.getAll("images");
+    const totalBytes = files.reduce(
+      (total, entry) => total + (entry instanceof File ? entry.size : 0),
+      0
+    );
+    if (totalBytes > MAX_REQUEST_BYTES - 128 * 1024) {
+      return { error: "Photos are too large to upload together. Try fewer photos.", status: 413 };
     }
-  } finally {
-    reader.releaseLock();
-  }
-
-  const boundedRequest = new Request(request.url, {
-    method: request.method,
-    headers: request.headers,
-    body: Buffer.concat(chunks, total),
-  });
-
-  try {
-    return { formData: await boundedRequest.formData() };
+    return { formData };
   } catch {
-    return { error: "Invalid multipart form data", status: 400 };
+    return { error: "The photo upload could not be read. Please choose the photos again.", status: 400 };
   }
 }
 
@@ -124,6 +106,17 @@ export async function POST(request, { params }) {
       );
     }
 
+    const existingImages = await query(
+      "SELECT COUNT(*)::int AS count FROM report_images WHERE report_id = $1",
+      [reportId]
+    );
+    if (existingImages.rows[0].count + files.length > MAX_FILES_PER_REQUEST) {
+      return NextResponse.json(
+        { error: `A report can have at most ${MAX_FILES_PER_REQUEST} photos` },
+        { status: 400 }
+      );
+    }
+
     const buffers = [];
     for (const file of files) {
       if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
@@ -132,7 +125,7 @@ export async function POST(request, { params }) {
           { status: 400 }
         );
       }
-      if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) {
+      if (file.size <= 0 || file.size > MAX_REPORT_IMAGE_BYTES) {
         return NextResponse.json(
           { error: `Invalid file size: ${file.name}. Each image must be no larger than 1.25 MB after processing.` },
           { status: 400 }
@@ -182,8 +175,9 @@ export async function POST(request, { params }) {
       }
     }
     logDbError('uploadImages', err);
+    const detail = String(err?.message || "Unknown storage error").slice(0, 240);
     return NextResponse.json(
-      { error: "Failed to upload images" },
+      { error: "Failed to upload images", detail },
       { status: 500 }
     );
   }

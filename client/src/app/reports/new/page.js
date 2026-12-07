@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -165,6 +165,8 @@ export default function NewReportPage() {
   const [photos, setPhotos] = useState([]);
   const [photoPreviews, setPhotoPreviews] = useState([]);
   const [processingPhotos, setProcessingPhotos] = useState(false);
+  const cameraInputRef = useRef(null);
+  const galleryInputRef = useRef(null);
   const [categories, setCategories] = useState(FALLBACK_CATEGORIES);
 
   // Categories come from the API; the hardcoded list is only a fallback
@@ -294,51 +296,27 @@ export default function NewReportPage() {
       const newReportId = data.report.id;
 
       if (photos.length > 0) {
-        // Roll back the just-created report if its photos cannot be
-        // saved, so a failed submit leaves no photo-less orphan and
-        // the citizen can simply retry.
-        const rollback = async () => {
-          try {
-            const delRes = await fetch(`/api/reports/${newReportId}`, {
-              method: "DELETE",
-              credentials: "include",
-            });
-            return delRes.ok;
-          } catch {
-            return false;
-          }
-        };
-
         try {
           const imgForm = new FormData();
-          photos.forEach((p) => imgForm.append("images", p));
+          photos.forEach((photo) => imgForm.append("images", photo));
 
           const imgRes = await fetch(`/api/reports/${newReportId}/images`, {
             method: "POST",
             credentials: "include",
             body: imgForm,
           });
+          const imgData = await imgRes.json().catch(() => ({}));
 
           if (!imgRes.ok) {
-            const imgData = await imgRes.json().catch(() => ({}));
-            const rolledBack = await rollback();
-            setError(
-              rolledBack
-                ? `${imgData.error || "The photo upload failed"} — your report was not saved. Please try again.`
-                : "Report saved, but the photo upload failed. Please add photos from the report page."
-            );
-            setSubmitting(false);
+            console.error("Report photo upload failed:", imgData);
+            // The report itself is already safely stored. Never delete a
+            // citizen's report just because its optional photos failed.
+            router.push(`/reports/${newReportId}?photoUpload=failed&reason=${encodeURIComponent([imgData.error, imgData.detail].filter(Boolean).join(": ").slice(0, 180))}`);
             return;
           }
         } catch (imgErr) {
-          console.error("Image upload error:", imgErr);
-          const rolledBack = await rollback();
-          setError(
-            rolledBack
-              ? "The photo upload failed — your report was not saved. Please try again."
-              : "Report saved, but the photo upload failed. Please add photos from the report page."
-          );
-          setSubmitting(false);
+          console.error("Report photo upload error:", imgErr);
+          router.push(`/reports/${newReportId}?photoUpload=failed&reason=${encodeURIComponent(imgErr.message || "Network error")}`);
           return;
         }
       }
@@ -789,28 +767,52 @@ export default function NewReportPage() {
                 )}
 
                 {photos.length < 3 && (
-                  <label className="flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-orange-500/40 bg-orange-500/[0.06] px-3 py-3 text-center transition hover:bg-orange-500/10 active:scale-[0.99]">
-                    <span className="glass flex h-9 w-9 items-center justify-center rounded-full text-orange-500">
-                      <CameraIcon className="w-5 h-5" />
-                    </span>
-                    <span className="text-[13px] font-medium text-slate-800 dark:text-slate-100">
-                      Add photo{photos.length > 0 ? ` (${photos.length}/3)` : ""}
-                    </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
-                      Photos are resized on your phone before upload
-                    </span>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      disabled={processingPhotos}
+                      onClick={() => cameraInputRef.current?.click()}
+                      className="glass flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-xl border border-orange-500/40 bg-orange-500/[0.06] px-3 py-3 text-center transition hover:bg-orange-500/10 active:scale-[0.99] disabled:opacity-50"
+                    >
+                      <span className="glass flex h-9 w-9 items-center justify-center rounded-full text-orange-500">
+                        <CameraIcon className="w-5 h-5" />
+                      </span>
+                      <span className="text-[13px] font-medium text-slate-800 dark:text-slate-100">Take a photo</span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">Open your camera</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={processingPhotos}
+                      onClick={() => galleryInputRef.current?.click()}
+                      className="glass flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-xl border border-orange-500/40 bg-orange-500/[0.06] px-3 py-3 text-center transition hover:bg-orange-500/10 active:scale-[0.99] disabled:opacity-50"
+                    >
+                      <span className="glass flex h-9 w-9 items-center justify-center rounded-full text-orange-500">
+                        <CameraIcon className="w-5 h-5" />
+                      </span>
+                      <span className="text-[13px] font-medium text-slate-800 dark:text-slate-100">Choose from gallery</span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">Select saved photos</span>
+                    </button>
                     <input
+                      ref={cameraInputRef}
+                      type="file"
+                      accept="image/*,.heic,.heif"
+                      capture="environment"
+                      onChange={handlePhotosChange}
+                      className="hidden"
+                    />
+                    <input
+                      ref={galleryInputRef}
                       type="file"
                       accept="image/*,.heic,.heif"
                       multiple
                       onChange={handlePhotosChange}
                       className="hidden"
                     />
-                  </label>
+                  </div>
                 )}
 
                 <p className={helperClass}>
-                  Up to 3 photos. Large images are compressed on your device; HEIC works when supported by your browser.
+                  Up to 3 photos. Camera photos and gallery selections are compressed on your device before upload.
                 </p>
               </StepCard>
             </div>

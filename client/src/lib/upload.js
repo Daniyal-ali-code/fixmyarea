@@ -2,7 +2,7 @@
 // MIME type is never trusted on its own — the file's magic bytes decide.
 
 export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-export const MAX_IMAGE_BYTES = Math.floor(1.25 * 1024 * 1024); // 1.25 MB after client-side compression
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB for resolution images and other trusted upload flows
 
 const EXT_BY_MIME = {
   'image/jpeg': '.jpg',
