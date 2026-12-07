@@ -802,7 +802,7 @@ export default function NewReportPage() {
                     <input
                       type="file"
                       accept="image/*,.heic,.heif"
-                                            multiple
+                      multiple
                       onChange={handlePhotosChange}
                       className="hidden"
                     />
