@@ -7,7 +7,6 @@ import { deleteFromBucket, uploadToBucket } from "@/lib/storage";
 import { checkRateLimit } from "@/lib/rate-limit";
 import {
   ALLOWED_IMAGE_TYPES,
-  MAX_IMAGE_BYTES,
   extensionForImage,
 } from "@/lib/upload";
 
