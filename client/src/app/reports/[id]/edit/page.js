@@ -8,8 +8,6 @@ import { useAuth } from "@/components/AuthProvider";
 import {
   Alert,
   LoadingNote,
-  PinIcon,
-  CheckIcon,
   labelClass,
   helperClass,
   inputClass,
