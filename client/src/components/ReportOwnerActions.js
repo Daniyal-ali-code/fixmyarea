@@ -12,6 +12,7 @@ export default function ReportOwnerActions({
   reportUserId,
   imageCount = 0,
   photoUploadFailed = false,
+  photoUploadError = "",
 }) {
   const { user } = useAuth();
   const router = useRouter();
@@ -21,7 +22,7 @@ export default function ReportOwnerActions({
   const [deleting, setDeleting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState(
-    photoUploadFailed ? "Your report was saved, but its photos did not upload. You can retry below." : ""
+    photoUploadFailed ? `Your report was saved, but its photos did not upload${photoUploadError ? `: ${photoUploadError}` : ""}. You can retry below.` : ""
   );
   const [error, setError] = useState("");
 
