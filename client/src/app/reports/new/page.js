@@ -24,6 +24,7 @@ import {
   h3Class,
 } from "@/components/ui";
 import Modal from "@/components/Modal";
+import { prepareReportImage } from "@/lib/prepare-report-image";
 
 const LocationPicker = dynamic(
   () => import("@/components/LocationPicker"),
@@ -163,6 +164,7 @@ export default function NewReportPage() {
   const [duplicates, setDuplicates] = useState(null);
   const [photos, setPhotos] = useState([]);
   const [photoPreviews, setPhotoPreviews] = useState([]);
+  const [processingPhotos, setProcessingPhotos] = useState(false);
   const [categories, setCategories] = useState(FALLBACK_CATEGORIES);
 
   // Categories come from the API; the hardcoded list is only a fallback
@@ -349,29 +351,50 @@ export default function NewReportPage() {
     }
   }
 
-  function handlePhotosChange(e) {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
+  async function handlePhotosChange(e) {
+    const input = e.target;
+    const selected = Array.from(input.files || []);
+    input.value = "";
+    if (selected.length === 0) return;
 
-    const valid = files.filter((f) => {
-      if (!["image/jpeg", "image/png", "image/webp"].includes(f.type)) {
-        setError(`"${f.name}" is not a JPEG, PNG, or WEBP image.`);
-        return false;
+    const remaining = 3 - photos.length;
+    if (remaining <= 0) {
+      setError("You can attach up to 3 photos.");
+      return;
+    }
+    if (selected.length > remaining) {
+      setError(`You can add ${remaining} more photo${remaining === 1 ? "" : "s"}.`);
+    } else {
+      setError("");
+    }
+
+    setProcessingPhotos(true);
+    const prepared = [];
+    const failures = [];
+    try {
+      for (const file of selected.slice(0, remaining)) {
+        try {
+          prepared.push(await prepareReportImage(file));
+        } catch (err) {
+          failures.push(err.message || `Could not process ${file.name}.`);
+        }
       }
-      if (f.size > 5 * 1024 * 1024) {
-        setError(`"${f.name}" is larger than 5 MB.`);
-        return false;
+
+      if (prepared.length > 0) {
+        setPhotos((current) => [...current, ...prepared].slice(0, 3));
+        setPhotoPreviews((current) => [
+          ...current,
+          ...prepared.map((file) => URL.createObjectURL(file)),
+        ]);
       }
-      return true;
-    });
-    if (valid.length === 0) return;
-
-    const combined = [...photos, ...valid].slice(0, 3);
-    setPhotos(combined);
-
-    const previews = combined.map((f) => URL.createObjectURL(f));
-    photoPreviews.forEach((p) => URL.revokeObjectURL(p));
-    setPhotoPreviews(previews);
+      if (failures.length > 0) {
+        setError(failures.join(" "));
+      } else if (prepared.length > 0) {
+        setError("");
+      }
+    } finally {
+      setProcessingPhotos(false);
+    }
   }
 
   function removePhoto(index) {
@@ -761,7 +784,7 @@ export default function NewReportPage() {
                   </div>
                 )}
 
-                {photos.length < 3 && (
+                {processingPhotos && (\n                  <p className="mt-2 text-xs text-orange-600 dark:text-orange-300" role="status">Preparing photos on this device…</p>\n                )}\n\n                {photos.length < 3 && (
                   <label className="flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-orange-500/40 bg-orange-500/[0.06] px-3 py-3 text-center transition hover:bg-orange-500/10 active:scale-[0.99]">
                     <span className="glass flex h-9 w-9 items-center justify-center rounded-full text-orange-500">
                       <CameraIcon className="w-5 h-5" />
@@ -770,11 +793,11 @@ export default function NewReportPage() {
                       Add photo{photos.length > 0 ? ` (${photos.length}/3)` : ""}
                     </span>
                     <span className="text-xs text-slate-500 dark:text-slate-400">
-                      Tap to open your camera or choose from gallery
+                      Photos are resized on your phone before upload
                     </span>
                     <input
                       type="file"
-                      accept="image/jpeg,image/png,image/webp"
+                      accept="image/*,.heic,.heif"
                       capture="environment"
                       multiple
                       onChange={handlePhotosChange}
@@ -784,7 +807,7 @@ export default function NewReportPage() {
                 )}
 
                 <p className={helperClass}>
-                  Up to 3 photos, JPEG/PNG/WEBP, 5 MB each.
+                  Up to 3 photos. Large images are compressed on your device; HEIC works when supported by your browser.
                 </p>
               </StepCard>
             </div>
