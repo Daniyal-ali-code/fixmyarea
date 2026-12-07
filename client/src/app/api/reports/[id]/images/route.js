@@ -106,6 +106,17 @@ export async function POST(request, { params }) {
       );
     }
 
+    const existingImages = await query(
+      "SELECT COUNT(*)::int AS count FROM report_images WHERE report_id = $1",
+      [reportId]
+    );
+    if (existingImages.rows[0].count + files.length > MAX_FILES_PER_REQUEST) {
+      return NextResponse.json(
+        { error: `A report can have at most ${MAX_FILES_PER_REQUEST} photos` },
+        { status: 400 }
+      );
+    }
+
     const buffers = [];
     for (const file of files) {
       if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
