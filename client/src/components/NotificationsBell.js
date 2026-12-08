@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "./AuthProvider";
 import { BellIcon, CheckIcon, ChatIcon, PinIcon } from "./ui";
@@ -17,14 +17,14 @@ export default function NotificationsBell() {
   const [panelPosition, setPanelPosition] = useState({ left: 16, top: 72, width: 320 });
   const ref = useRef(null);
 
-  function updatePanelPosition() {
+  const updatePanelPosition = useCallback(() => {
     const trigger = ref.current?.querySelector("button");
     if (!trigger) return;
     const rect = trigger.getBoundingClientRect();
     const width = Math.min(320, Math.max(0, window.innerWidth - 32));
     const left = Math.max(16, Math.min(rect.right - width, window.innerWidth - width - 16));
     setPanelPosition({ left, top: rect.bottom + 8, width });
-  }
+  }, []);
 
   // Used by event handlers (panel open, mark-all rollback). The
   // polling effect below runs its own fetch so it can cancel cleanly.
@@ -79,7 +79,7 @@ export default function NotificationsBell() {
       document.removeEventListener("mousedown", onClick);
       window.removeEventListener("resize", updatePanelPosition);
     };
-  }, [open]);
+  }, [open, updatePanelPosition]);
 
   if (!user) return null;
 
