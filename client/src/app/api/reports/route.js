@@ -72,6 +72,11 @@ export async function GET(request) {
            r.severity, r.status, r.priority_score, r.created_at,
            r.category_id, c.name AS category_name, c.icon AS category_icon,
            u.name AS reporter_name,
+           (SELECT ri.url
+            FROM report_images ri
+            WHERE ri.report_id = r.id
+            ORDER BY ri.id
+            LIMIT 1) AS image_url,
            COALESCE(s.support_count, 0) AS support_count
          FROM reports r
          JOIN categories c ON c.id = r.category_id
