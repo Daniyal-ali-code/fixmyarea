@@ -64,7 +64,7 @@ export default function ReportCard({ report }) {
           </div>
         )}
         <div className="absolute top-2 left-2">
-          <StatusBadge status={report.status} />
+          <StatusBadge status={report.status} overlay />
         </div>
         <span className="absolute top-2 right-2 rounded-full bg-black/45 px-2 py-0.5 text-[11px] font-medium text-white">
           {report.category_name}
