@@ -222,7 +222,7 @@ export function ReportGallery({ images, title }) {
       </button>
 
       {images.length > 1 && (
-        <div className="mt-2 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Report photos">
+        <div className="mt-2 flex gap-2 overflow-x-auto px-1 py-1" role="tablist" aria-label="Report photos">
           {images.map((img, i) => (
             <button
               key={img.id}
@@ -231,17 +231,19 @@ export function ReportGallery({ images, title }) {
               aria-selected={i === active}
               aria-label={`Show photo ${i + 1}`}
               onClick={() => setActive(i)}
-              className={`relative h-16 w-[72px] shrink-0 overflow-hidden rounded-xl transition active:scale-95 ${
+              className={`relative box-border h-16 w-[72px] shrink-0 rounded-xl border-2 p-0.5 transition active:scale-95 ${
                 i === active
-                  ? "ring-2 ring-orange-500 ring-offset-2 ring-offset-transparent"
-                  : "opacity-70 hover:opacity-100"
+                  ? "border-orange-500 shadow-sm"
+                  : "border-transparent opacity-70 hover:opacity-100"
               }`}
             >
-              <ReportImage
-                src={img.url}
-                alt=""
-                className="h-full w-full object-cover"
-              />
+              <span className="block h-full w-full overflow-hidden rounded-[0.55rem]">
+                <ReportImage
+                  src={img.url}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              </span>
             </button>
           ))}
         </div>
