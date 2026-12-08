@@ -77,12 +77,14 @@ export function Alert({ tone = "error", className = "", children, ...props }) {
   );
 }
 
-export function StatusBadge({ status, large = false }) {
+export function StatusBadge({ status, large = false, overlay = false }) {
+  const appearance = overlay
+    ? "bg-slate-950/85 text-white border-white/30 shadow-md backdrop-blur-sm"
+    : STATUS_STYLES[status] || STATUS_STYLES.reported;
+
   return (
     <span
-      className={`inline-flex items-center gap-1.5 ${large ? "px-3 py-1 text-xs" : "px-2 py-0.5 text-[11px]"} font-medium rounded-full border ${
-        STATUS_STYLES[status] || STATUS_STYLES.reported
-      }`}
+      className={`inline-flex items-center gap-1.5 ${large ? "px-3 py-1 text-xs" : "px-2 py-0.5 text-[11px]"} font-medium rounded-full border ${appearance}`}
     >
       <span className="h-1.5 w-1.5 rounded-full bg-current opacity-80" aria-hidden="true" />
       {STATUS_LABELS[status] || status}
