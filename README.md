@@ -5,7 +5,6 @@ FixMyArea is a community issue reporting and tracking platform. Residents can re
 ## Live project
 
 - **Live application:** https://fixmyarea-pk.vercel.app/
-- **GitHub repository:** https://github.com/Daniyal-ali-code/fixmyarea
 
 The application is deployed on Vercel. The live site is available for demonstration and testing.
 
@@ -164,9 +163,11 @@ fixmyarea/
 - The Supabase service-role key is used only in server-side code and must never be exposed to the browser.
 - Use test accounts and non-sensitive sample data when demonstrating the project.
 
-## Project status
+## Team members
 
-FixMyArea is deployed and available at https://fixmyarea-pk.vercel.app/. The application requires a working PostgreSQL database and correctly configured environment variables. Password-reset email delivery depends on valid SMTP credentials.
+- **Daniyal Ali** — Group Leader
+- **Muhammad Aaraf**
+- **Fahad Hameed Awan**
 
 ## Academic project
 
