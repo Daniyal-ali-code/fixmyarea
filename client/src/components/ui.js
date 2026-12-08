@@ -180,6 +180,9 @@ export function Footer() {
         <p className="text-xs text-slate-500 dark:text-slate-400">
           Report it. Track it. Fix it — together.
         </p>
+        <p className="w-full text-center text-[11px] text-slate-400 dark:text-slate-500 sm:w-auto sm:text-right">
+          Built by Daniyal Ali &amp; Muhammad Araf
+        </p>
       </div>
     </footer>
   );
