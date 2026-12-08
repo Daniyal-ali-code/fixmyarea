@@ -382,3 +382,5 @@ Use non-sensitive test accounts and sample data when demonstrating the project. 
 ---
 
 **FixMyArea** — Report it. Track it. Fix it, together.
+
+**Built and maintained by Daniyal Ali & Muhammad Aaraaf.**
