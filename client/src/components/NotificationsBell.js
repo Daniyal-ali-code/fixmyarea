@@ -133,7 +133,7 @@ export default function NotificationsBell() {
 
       {open && (
         <div
-          className="animate-pop-in fixed glass-strong rounded-2xl p-1.5 z-[60] max-h-[min(70vh,32rem)] overflow-y-auto overscroll-contain"
+          className="animate-pop-in fixed rounded-2xl border border-slate-200/80 dark:border-white/15 bg-white/95 dark:bg-slate-950/95 shadow-2xl backdrop-blur-xl supports-[backdrop-filter]:bg-white/95 dark:supports-[backdrop-filter]:bg-slate-950/95 p-1.5 z-[60] max-h-[min(70vh,32rem)] overflow-y-auto overscroll-contain"
           style={{ left: panelPosition.left, top: panelPosition.top, width: panelPosition.width }}
         >
           <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1">
