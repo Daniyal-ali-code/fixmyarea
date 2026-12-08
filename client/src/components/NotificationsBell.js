@@ -14,7 +14,17 @@ export default function NotificationsBell() {
   const [items, setItems] = useState([]);
   const [unread, setUnread] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  const [panelPosition, setPanelPosition] = useState({ left: 16, top: 72, width: 320 });
   const ref = useRef(null);
+
+  function updatePanelPosition() {
+    const trigger = ref.current?.querySelector("button");
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const width = Math.min(320, Math.max(0, window.innerWidth - 32));
+    const left = Math.max(16, Math.min(rect.right - width, window.innerWidth - width - 16));
+    setPanelPosition({ left, top: rect.bottom + 8, width });
+  }
 
   // Used by event handlers (panel open, mark-all rollback). The
   // polling effect below runs its own fetch so it can cancel cleanly.
@@ -59,11 +69,16 @@ export default function NotificationsBell() {
 
   useEffect(() => {
     if (!open) return;
+    updatePanelPosition();
+    window.addEventListener("resize", updatePanelPosition);
     function onClick(e) {
       if (ref.current && !ref.current.contains(e.target)) setOpen(false);
     }
     document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      window.removeEventListener("resize", updatePanelPosition);
+    };
   }, [open]);
 
   if (!user) return null;
@@ -98,8 +113,11 @@ export default function NotificationsBell() {
     <div className="relative" ref={ref}>
       <button
         onClick={() => {
+          if (!open) {
+            updatePanelPosition();
+            load();
+          }
           setOpen((v) => !v);
-          if (!open) load();
         }}
         aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
         aria-expanded={open}
@@ -114,7 +132,10 @@ export default function NotificationsBell() {
       </button>
 
       {open && (
-        <div className="animate-pop-in absolute right-0 top-[calc(100%+8px)] w-[min(20rem,calc(100vw-2rem))] glass-strong rounded-2xl p-1.5 z-50 max-h-[70vh] overflow-y-auto">
+        <div
+          className="animate-pop-in fixed glass-strong rounded-2xl p-1.5 z-[60] max-h-[min(70vh,32rem)] overflow-y-auto overscroll-contain"
+          style={{ left: panelPosition.left, top: panelPosition.top, width: panelPosition.width }}
+        >
           <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1">
             <p className="text-sm font-medium tracking-tight text-slate-900 dark:text-white">
               Notifications
