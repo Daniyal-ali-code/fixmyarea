@@ -78,8 +78,14 @@ export function Alert({ tone = "error", className = "", children, ...props }) {
 }
 
 export function StatusBadge({ status, large = false, overlay = false }) {
+  const overlayStyles = {
+    reported: "bg-blue-600/95 text-white border-blue-300/70 shadow-md",
+    under_review: "bg-amber-400/95 text-slate-950 border-amber-200/80 shadow-md",
+    in_progress: "bg-orange-600/95 text-white border-orange-300/70 shadow-md",
+    resolved: "bg-emerald-600/95 text-white border-emerald-300/70 shadow-md",
+  };
   const appearance = overlay
-    ? "bg-slate-950/85 text-white border-white/30 shadow-md backdrop-blur-sm"
+    ? overlayStyles[status] || overlayStyles.reported
     : STATUS_STYLES[status] || STATUS_STYLES.reported;
 
   return (
