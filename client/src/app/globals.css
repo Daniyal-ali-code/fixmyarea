@@ -275,25 +275,35 @@ body {
   font-family: var(--font-sans);
   background: #dbe7f3;
 }
-.leaflet-popup-content-wrapper {
+/* Leaflet's bundled stylesheet can load after the app stylesheet.
+   Use container-qualified selectors so the active app theme wins. */
+.leaflet-container .leaflet-popup-content-wrapper {
   border-radius: 14px;
-  background: var(--glass-bg-strong);
+  background: var(--glass-bg-strong) !important;
   -webkit-backdrop-filter: blur(10px) saturate(150%);
   backdrop-filter: blur(10px) saturate(150%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--chrome-shadow);
-  color: var(--foreground);
+  color: var(--foreground) !important;
 }
-.leaflet-popup-tip {
-  background: var(--glass-bg-strong);
+.leaflet-container .leaflet-popup-tip {
+  background: var(--glass-bg-strong) !important;
+  box-shadow: 2px 2px 8px rgba(15, 23, 42, 0.08);
 }
-.leaflet-popup-content {
+.leaflet-container .leaflet-popup-content {
   margin: 12px 14px;
   line-height: 1.5;
+  color: var(--foreground);
 }
-.leaflet-popup-content a {
-  color: var(--accent-deep);
+.leaflet-container .leaflet-popup-content a {
+  color: var(--accent-deep) !important;
   font-weight: 500;
+}
+.leaflet-container a.leaflet-popup-close-button {
+  color: var(--ink-soft) !important;
+}
+.dark .leaflet-container .leaflet-popup-close-button:hover {
+  color: var(--foreground) !important;
 }
 .dark .leaflet-container {
   background: #0b1220;
