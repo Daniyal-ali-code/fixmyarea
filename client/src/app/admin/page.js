@@ -275,10 +275,6 @@ export default function AdminPage() {
     if (!resolveTarget) return;
     setResolutionError("");
 
-    if (!resolutionNote.trim() || resolutionNote.trim().length < 5) {
-      setResolutionError("Please write a note (at least 5 characters) describing the fix.");
-      return;
-    }
     if (!resolutionImage) {
       setResolutionError("Please upload a photo showing the fixed issue.");
       return;
@@ -803,7 +799,7 @@ export default function AdminPage() {
             </div>
 
             <p className="text-[13px] text-slate-600 dark:text-slate-300 mb-4 leading-relaxed">
-              Upload a photo showing the fixed issue and write a short note. This proof will be visible to the community.
+              Upload a photo showing the fixed issue. You can also add an optional note describing the fix. This proof will be visible to the community.
             </p>
 
             {resolutionError && <Alert className="mb-3">{resolutionError}</Alert>}
@@ -856,7 +852,7 @@ export default function AdminPage() {
 
               <div>
                 <label htmlFor="resolutionNote" className={labelClass}>
-                  What was fixed? *
+                  What was fixed? (Optional)
                 </label>
                 <textarea
                   id="resolutionNote"
