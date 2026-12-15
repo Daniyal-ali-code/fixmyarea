@@ -82,6 +82,14 @@ export default function ReportsMap({ reports = [], heightClass = "map-reports" }
               >
                 <Popup>
                   <div className="min-w-[200px] max-w-[250px]">
+                    {r.image_url && (
+                      <img
+                        src={r.image_url}
+                        alt={`Photo for ${r.title}`}
+                        loading="lazy"
+                        className="mb-2 h-28 w-full rounded-lg object-cover"
+                      />
+                    )}
                     <p className="m-0 mb-1.5 text-sm font-medium leading-snug text-slate-900 dark:text-white">
                       {r.title}
                     </p>
