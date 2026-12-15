@@ -1187,7 +1187,7 @@ function TrendChart({ trend }) {
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    choosePoint(day.day, "created", cx, cy);
+                    choosePoint(day.day, "created", cx - 3, cy);
                   }
                 }}
                 style={{ cursor: "pointer", outline: "none" }}
@@ -1210,7 +1210,7 @@ function TrendChart({ trend }) {
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    choosePoint(day.day, "resolved", cx, cy);
+                    choosePoint(day.day, "resolved", cx + 3, cy);
                   }
                 }}
                 style={{ cursor: "pointer", outline: "none" }}
@@ -1244,7 +1244,6 @@ function TrendChart({ trend }) {
             top: `${(activePoint.y / H) * 100}%`,
             transform: "translate(-50%, calc(-100% - 12px))",
           }}
-          onMouseEnter={() => {}}
         >
           <div className="mb-2 flex items-start justify-between gap-2">
             <div>
