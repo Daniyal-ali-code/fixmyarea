@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { StatusBadge, PinIcon, HeartIcon, ChatIcon } from "@/components/ui";
+import ReportCardImage from "@/components/ReportCardImage";
 
 const CATEGORY_GRADIENTS = {
   Road: "from-sky-400/70 to-blue-600/70",
@@ -53,16 +54,10 @@ export default function ReportCard({ report }) {
           <PinIcon className="w-9 h-9 text-white/70 transition-transform duration-500 group-hover:scale-110" />
         </div>
         {report.image_url && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <ReportCardImage
             src={report.image_url}
             alt=""
-            onError={(event) => {
-              event.currentTarget.style.display = "none";
-            }}
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-            loading="lazy"
-            decoding="async"
           />
         )}
         <div className="absolute top-2 left-2">
