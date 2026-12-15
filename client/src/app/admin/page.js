@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import { useAuth } from "@/components/AuthProvider";
 import Modal from "@/components/Modal";
 import Tabs from "@/components/Tabs";
+import AdminActivityLog from "@/components/AdminActivityLog";
 import ConfirmModal from "@/components/ConfirmModal";
 import { Reveal, Counter } from "@/components/Motion";
 import { withGsap } from "@/lib/motion";
@@ -430,6 +431,7 @@ export default function AdminPage() {
     { id: "reports", label: "Reports", count: reports.length },
     { id: "insights", label: "Insights" },
     { id: "maps", label: "Maps" },
+    { id: "activity", label: "Activity Log" },
   ];
 
   return (
@@ -471,6 +473,9 @@ export default function AdminPage() {
             />
           </div>
         </div>
+
+        {/* ---------- Activity Log ---------- */}
+        {activeTab === "activity" && <AdminActivityLog />}
 
         {/* ---------- Overview ---------- */}
         {activeTab === "overview" && (
