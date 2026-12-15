@@ -372,7 +372,15 @@ export default function AdminPage() {
         if (!col) continue;
         const av = col.get(a);
         const bv = col.get(b);
-        if (av === bv) continue;
+        if (av === bv) {
+          if (key === "priority_rank") {
+            const supportDiff = Number(b.support_count || 0) - Number(a.support_count || 0);
+            if (supportDiff !== 0) return dir === "desc" ? supportDiff : -supportDiff;
+            const ageDiff = new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+            if (ageDiff !== 0) return dir === "desc" ? ageDiff : -ageDiff;
+          }
+          continue;
+        }
         const cmp = av < bv ? -1 : 1;
         return dir === "asc" ? cmp : -cmp;
       }
