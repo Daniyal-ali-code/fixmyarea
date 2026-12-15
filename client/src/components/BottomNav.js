@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useAuth } from "./AuthProvider";
 
 // Inline SVG icons — no icon library, stroke inherits the tab color.
@@ -86,6 +86,7 @@ function CenterAction({ href, label, icon, active }) {
 // Compact floating glass tab bar.
 export default function BottomNav() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { user, loading } = useAuth();
 
   const isHome = pathname === "/";
@@ -128,9 +129,9 @@ export default function BottomNav() {
   if (user.role === "admin") {
     return shell(
       <>
-        <Tab href="/admin?tab=reports" label="All Reports" icon="clipboard" active={isAdmin && typeof window !== "undefined" && window.location.search.includes("tab=reports")} />
+        <Tab href="/admin?tab=reports" label="All Reports" icon="clipboard" active={isAdmin && searchParams.get("tab") === "reports"} />
         <Tab href="/admin/users" label="Users" icon="users" active={isAdminUsers} />
-        <CenterAction href="/admin" label="Dashboard" icon="dashboard" active={isAdmin && !isAdminUsers && !(typeof window !== "undefined" && window.location.search.includes("tab=reports"))} />
+        <CenterAction href="/admin" label="Dashboard" icon="dashboard" active={isAdmin && !isAdminUsers && searchParams.get("tab") !== "reports"} />
         <Tab href="/profile" label="My Profile" icon="user" active={isProfile} />
       </>,
       "grid-cols-4"
