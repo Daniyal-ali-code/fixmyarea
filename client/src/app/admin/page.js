@@ -1060,8 +1060,8 @@ function TrendChart({ trend }) {
       const pts = (key) => trend.map((d, i) => [x(i), y(d[key])]);
       const smooth = (p) => {
         if (p.length === 0) return "";
-        if (p.length === 1) return \`M \${p[0][0]} \${p[0][1]}\`;
-        let d = \`M \${p[0][0].toFixed(1)} \${p[0][1].toFixed(1)}\`;
+        if (p.length === 1) return `M ${p[0][0]} ${p[0][1]}`;
+        let d = `M ${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
         for (let i = 0; i < p.length - 1; i++) {
           const p0 = p[i - 1] || p[i];
           const p1 = p[i];
@@ -1071,14 +1071,14 @@ function TrendChart({ trend }) {
           const c1y = p1[1] + (p2[1] - p0[1]) / 6;
           const c2x = p2[0] - (p3[0] - p1[0]) / 6;
           const c2y = p2[1] - (p3[1] - p1[1]) / 6;
-          d += \` C \${c1x.toFixed(1)} \${c1y.toFixed(1)}, \${c2x.toFixed(1)} \${c2y.toFixed(1)}, \${p2[0].toFixed(1)} \${p2[1].toFixed(1)}\`;
+          d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
         }
         return d;
       };
       const area = (p) =>
         p.length === 0
           ? ""
-          : \`\${smooth(p)} L \${p[p.length - 1][0].toFixed(1)} \${H - PAD.bottom} L \${p[0][0].toFixed(1)} \${H - PAD.bottom} Z\`;
+          : `${smooth(p)} L ${p[p.length - 1][0].toFixed(1)} ${H - PAD.bottom} L ${p[0][0].toFixed(1)} ${H - PAD.bottom} Z`;
       const cp = pts("created");
       const rp = pts("resolved");
       return {
@@ -1112,7 +1112,7 @@ function TrendChart({ trend }) {
   }, [trend]);
 
   const dayLabel = (day) =>
-    new Date(\`\${day}T00:00:00\`).toLocaleDateString(undefined, {
+    new Date(`${day}T00:00:00`).toLocaleDateString(undefined, {
       day: "numeric",
       month: "short",
     });
@@ -1122,7 +1122,7 @@ function TrendChart({ trend }) {
   };
   const activeDay = activePoint && trend.find((d) => d.day === activePoint.day);
   const activeReports = activeDay
-    ? activeDay[\`\${activePoint.series}_reports\`] || []
+    ? activeDay[`${activePoint.series}_reports`] || []
     : [];
 
   return (
@@ -1131,10 +1131,10 @@ function TrendChart({ trend }) {
       className="relative"
     >
       <svg
-        viewBox={\`0 0 \${W} \${H}\`}
+        viewBox={`0 0 ${W} ${H}`}
         className="w-full h-auto overflow-visible"
         role="img"
-        aria-label={\`Line chart of reports created and resolved over the last 14 days. Peak \${max} in one day.\`}
+        aria-label={`Line chart of reports created and resolved over the last 14 days. Peak ${max} in one day.`}
       >
         <defs>
           <linearGradient id="trend-created" x1="0" y1="0" x2="0" y2="1">
@@ -1177,10 +1177,10 @@ function TrendChart({ trend }) {
         {points.created.map(([cx, cy], i) => {
           const day = trend[i];
           return (
-            <g key={\`created-\${day.day}\`}>
+            <g key={`created-${day.day}`}>
               <circle
                 cx={cx - 3} cy={cy} r="9" fill="transparent" role="button" tabIndex="0"
-                aria-label={\`\${day.created} reports created on \${dayLabel(day.day)}. Show report details.\`}
+                aria-label={`${day.created} reports created on ${dayLabel(day.day)}. Show report details.`}
                 onMouseEnter={() => setActivePoint({ day: day.day, series: "created", x: cx - 3, y: cy })}
                 onFocus={() => setActivePoint({ day: day.day, series: "created", x: cx - 3, y: cy })}
                 onClick={() => choosePoint(day.day, "created", cx - 3, cy)}
@@ -1200,10 +1200,10 @@ function TrendChart({ trend }) {
         {points.resolved.map(([cx, cy], i) => {
           const day = trend[i];
           return (
-            <g key={\`resolved-\${day.day}\`}>
+            <g key={`resolved-${day.day}`}>
               <circle
                 cx={cx + 3} cy={cy} r="9" fill="transparent" role="button" tabIndex="0"
-                aria-label={\`\${day.resolved} reports resolved on \${dayLabel(day.day)}. Show report details.\`}
+                aria-label={`${day.resolved} reports resolved on ${dayLabel(day.day)}. Show report details.`}
                 onMouseEnter={() => setActivePoint({ day: day.day, series: "resolved", x: cx + 3, y: cy })}
                 onFocus={() => setActivePoint({ day: day.day, series: "resolved", x: cx + 3, y: cy })}
                 onClick={() => choosePoint(day.day, "resolved", cx + 3, cy)}
@@ -1240,8 +1240,8 @@ function TrendChart({ trend }) {
         <div
           className="absolute z-20 w-[min(290px,calc(100vw-3.5rem))] rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900"
           style={{
-            left: \`\${(activePoint.x / W) * 100}%\`,
-            top: \`\${(activePoint.y / H) * 100}%\`,
+            left: `${(activePoint.x / W) * 100}%`,
+            top: `${(activePoint.y / H) * 100}%`,
             transform: "translate(-50%, calc(-100% - 12px))",
           }}
           onMouseEnter={() => {}}
@@ -1271,7 +1271,7 @@ function TrendChart({ trend }) {
               {activeReports.map((report) => (
                 <Link
                   key={report.id}
-                  href={\`/reports/\${report.id}\`}
+                  href={`/reports/${report.id}`}
                   className="flex gap-2 rounded-lg p-1.5 no-underline transition hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
                   {report.image_url ? (
