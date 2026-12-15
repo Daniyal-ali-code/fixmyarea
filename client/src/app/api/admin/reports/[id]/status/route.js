@@ -166,6 +166,14 @@ export async function PATCH(request, { params }) {
           [reportId, oldStatus, status, user.id, resolutionNote]
         );
 
+        await client.query(
+          `INSERT INTO admin_activity_logs
+             (actor_id, action, entity_type, entity_id, entity_label, details)
+           VALUES ($1, 'report_status_changed', 'report', $2, $3, $4::jsonb)`,
+          [user.id, reportId, existing.rows[0].title,
+            JSON.stringify({ old_status: oldStatus, new_status: status, note: resolutionNote })]
+        );
+
         await notify(client, {
           userId: existing.rows[0].user_id,
           type: 'status_changed',
