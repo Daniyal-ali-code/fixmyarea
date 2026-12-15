@@ -53,7 +53,12 @@ export async function POST(request, { params }) {
       limit: 20,
       windowMs: 60_000,
     });
-    if (limited) return limited;
+    if (limited) {
+      return NextResponse.json(
+        { error: 'Too many comments, please try again later' },
+        { status: 429, headers: { 'Retry-After': String(limited.retryAfterSeconds) } }
+      );
+    }
 
     const { body, error } = await parseJsonBody(request);
     if (error) {
