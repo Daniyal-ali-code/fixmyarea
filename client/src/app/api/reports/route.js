@@ -4,6 +4,7 @@ import { getUserFromRequest } from '@/lib/auth';
 import { notifyUser } from '@/lib/notify';
 import { findDuplicates } from '@/lib/duplicate.service';
 import { computePriority } from '@/lib/priority.service';
+import { PRIORITY_LABEL_SQL, PRIORITY_RANK_SQL } from '@/lib/priority-label';
 import { parseJsonBody, parsePagination, VALID_STATUSES } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
 
@@ -70,6 +71,8 @@ export async function GET(request) {
         `SELECT
            r.id, r.title, r.description, r.address, r.latitude, r.longitude,
            r.severity, r.status, r.priority_score, r.created_at,
+           ${PRIORITY_LABEL_SQL} AS priority_label,
+           ${PRIORITY_RANK_SQL} AS priority_rank,
            r.category_id, c.name AS category_name, c.icon AS category_icon,
            u.name AS reporter_name,
            (SELECT ri.url
