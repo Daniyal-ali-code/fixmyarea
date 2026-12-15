@@ -98,7 +98,7 @@ export async function PATCH(request, { params }) {
       await client.query('SELECT pg_advisory_xact_lock($1)', [4201501]);
 
       const currentResult = await client.query(
-        'SELECT id, role, is_active FROM users WHERE id = $1 FOR UPDATE',
+        'SELECT id, name, role, is_active FROM users WHERE id = $1 FOR UPDATE',
         [id]
       );
       if (currentResult.rows.length === 0) {
@@ -128,6 +128,19 @@ export async function PATCH(request, { params }) {
          RETURNING id, name, email, role, is_active, created_at`,
         [nextRole, nextActive, id]
       );
+
+      if (current.role !== nextRole || current.is_active !== nextActive) {
+        await client.query(
+          `INSERT INTO admin_activity_logs
+             (actor_id, action, entity_type, entity_id, entity_label, details)
+           VALUES ($1, 'user_updated', 'user', $2, $3, $4::jsonb)`,
+          [access.admin.id, id, current.name,
+            JSON.stringify({
+              old_role: current.role, new_role: nextRole,
+              old_is_active: current.is_active, new_is_active: nextActive
+            })]
+        );
+      }
       return { user: result.rows[0] };
     });
 
