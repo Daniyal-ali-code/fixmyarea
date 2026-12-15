@@ -75,7 +75,10 @@ The seeded categories are **Road**, **Garbage**, **Water**, **Streetlight**, and
 
 ### Report prioritization and duplicate detection
 
-- Report priority is calculated using severity, community support, and report age.
+- Every report keeps its original user-selected severity from 1 to 5.
+- The displayed priority tier is derived from severity: 1–2 = Low, 3 = Medium, and 4–5 = High.
+- Community support and report age order reports within each tier; they do not override the severity tier.
+- The legacy numeric `priority_score` remains stored for compatibility, but users and administrators see the simpler priority labels.
 - Potential duplicates are identified by comparing reports in the same category, geographic proximity, and text similarity.
 - The duplicate check considers unresolved reports within approximately 200 metres and returns the strongest matches for review.
 
@@ -86,7 +89,11 @@ Duplicate detection is a decision-support feature; it identifies potentially sim
 - Access a protected administrator dashboard.
 - Review, search, filter, and sort submitted reports.
 - Change report status.
-- Resolve reports with a resolution note and proof photo.
+- Resolve reports with a required proof photo and an optional resolution note.
+- Review an administrative activity log showing who changed report statuses or user account controls, and who deleted reports.
+- View report status timelines with timestamps and the responsible administrator.
+- Use report thumbnails in the administrator report list to scan submissions more quickly.
+- View report locations in the administrator map.
 - Review report analytics, including report and resolution trends.
 - View category and severity breakdowns.
 - Manage report content and moderate activity where permitted.
@@ -102,7 +109,7 @@ Reports use the following statuses:
 | In Progress | Work to address the issue is underway. |
 | Resolved | The issue has been marked as resolved. |
 
-Status changes are recorded in the report's status history. Administrators can add a resolution note and proof image when marking a report resolved.
+Status changes are recorded in the report's status history and shown in a timeline with dates, times, and the responsible administrator. A proof image is required when resolving a report; the resolution note is optional.
 
 ## Technology stack
 
@@ -146,6 +153,7 @@ fixmyarea/
 │   ├── db/
 │   │   ├── schema.sql
 │   │   ├── migration-2026-12-04.sql
+│   │   ├── migrations/          # Incremental schema updates
 │   │   ├── seed-admin.mjs
 │   │   └── seed-demo.mjs
 │   ├── public/
@@ -186,7 +194,10 @@ fixmyarea/
 | `src/lib/auth.js` | Authentication and current-user helpers |
 | `src/lib/storage.js` | Supabase Storage upload and cleanup |
 | `src/lib/upload.js` | Image type and file-content validation |
-| `src/lib/priority.service.js` | Report priority calculation |
+| `src/lib/priority.service.js` | Legacy numeric priority-score calculation |
+| `src/lib/priority-label.js` | Severity-based priority labels and ordering |
+| `src/components/StatusTimeline.js` | Report status history timeline |
+| `src/components/AdminActivityLog.js` | Administrator audit log UI |
 | `src/lib/duplicate.service.js` | Nearby and text-similar report detection |
 | `src/lib/notify.js` | In-app notification logic |
 | `src/lib/mail.js` | SMTP email delivery |
@@ -207,11 +218,14 @@ The main schema is maintained in `client/db/schema.sql`. It creates or adds the 
 | `status_history` | Audit trail of report status changes |
 | `comments` | Comments posted on reports |
 | `notifications` | In-app notifications |
+| `admin_activity_logs` | Audit records for sensitive administrator actions |
 | `password_reset_otps` | Hashed, expiring password-reset codes |
 
 The schema enables Row Level Security on application tables. The application accesses PostgreSQL directly through its configured database connection rather than relying on public client-side database access.
 
-The main schema is designed to be safe to re-run for adding missing schema elements. The older `migration-2026-12-04.sql` file is retained for migration history; the current complete setup is documented in `schema.sql`.
+The main schema is designed to be safe to re-run for adding missing schema elements. The older `migration-2026-12-04.sql` file is retained for migration history. Incremental updates are stored in `client/db/migrations/`, including the administrator activity-log and user account-control migrations.
+
+For a fresh database, run `client/db/schema.sql`. For an existing deployment, apply any outstanding SQL files in `client/db/migrations/` in the Supabase SQL Editor before deploying code that depends on them. In particular, the Activity Log requires `2026-12-15-admin-activity-log.sql`; user activation/deactivation requires `2026-12-15-user-account-controls.sql`. These migrations are idempotent and do not delete existing reports or user records.
 
 ## API overview
 
@@ -236,6 +250,8 @@ The API is implemented with Next.js Route Handlers. The following is a high-leve
 | `/api/admin/reports/[id]` | Route-specific | Admin report management |
 | `/api/admin/reports/[id]/status` | PATCH | Change report status |
 | `/api/admin/analytics` | GET | Retrieve dashboard analytics |
+| `/api/admin/activity` | GET | Retrieve the administrator audit log |
+| `/api/admin/map-reports` | GET | Retrieve report locations for the admin map |
 | `/api/categories` | GET | List report categories |
 | `/api/notifications` | GET, PATCH | Read and update notifications |
 | `/api/profile` | Route-specific | Read or update the current profile |
@@ -368,12 +384,13 @@ Do not copy production secrets into the repository. Use Vercel's Environment Var
 - Supabase service-role credentials are used only in server-side code.
 - Database access uses the server-side PostgreSQL connection.
 - Password-reset OTPs are stored as hashes with expiry and attempt tracking.
+- The current rate limiter is in-memory and operates per serverless instance; it is best-effort protection, not a distributed rate limit across all Vercel instances.
 
 Use non-sensitive test accounts and sample data when demonstrating the project. Never share production credentials or real users' private information.
 
 ## Known configuration requirements
 
-- A reachable PostgreSQL database is required for reports, accounts, notifications, and dashboards.
+- A reachable PostgreSQL database with the latest required schema and migrations is required for reports, accounts, notifications, the administrator activity log, and dashboards.
 - Supabase Storage must be configured with the `report-images` bucket and valid server-side credentials for photo uploads.
 - Password-reset email delivery requires working SMTP credentials.
 - OpenStreetMap map tiles require network access in the browser.
