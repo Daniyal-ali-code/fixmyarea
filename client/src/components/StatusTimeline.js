@@ -26,7 +26,7 @@ function timeAgo(dateStr) {
 // pulses in its status colour, future steps stay quiet.
 export default function StatusTimeline({ report, history = [] }) {
   const timeline = [
-    { status: "reported", at: report.created_at },
+    { status: "reported", at: report.created_at, changedBy: report.reporter_name, submitted: true },
     ...history.map((h) => ({ status: h.new_status, at: h.created_at, changedBy: h.changed_by_name })),
   ];
 
@@ -102,7 +102,7 @@ export default function StatusTimeline({ report, history = [] }) {
                     </p>
                     {entry.changedBy && (
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        Updated by {entry.changedBy}
+                        {entry.submitted ? "Submitted by" : "Updated by"} {entry.changedBy}
                       </p>
                     )}
                   ) : (
