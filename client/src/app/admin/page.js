@@ -959,7 +959,22 @@ function SeverityDots({ severity }) {
 function ReportRow({ report: r, busy, onStatus, onDelete }) {
   return (
     <article className={`${cardClass} glass-card-hover p-3.5`}>
-      <div className="flex flex-wrap items-start gap-3">
+      <div className="flex items-start gap-3">
+        <div className="relative h-20 w-20 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+          <PinIcon className="h-7 w-7 text-slate-400 dark:text-slate-500" />
+          {r.image_url && (
+            <img
+              src={r.image_url}
+              alt={`Photo for ${r.title}`}
+              loading="lazy"
+              decoding="async"
+              onError={(event) => {
+                event.currentTarget.style.display = "none";
+              }}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          )}
+        </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 mb-1">
             <span className="rounded-full bg-slate-900/5 dark:bg-white/10 px-2 py-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
