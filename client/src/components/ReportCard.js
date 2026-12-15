@@ -49,19 +49,21 @@ export default function ReportCard({ report }) {
       className="glass-card glass-card-hover cv-auto group block overflow-hidden"
     >
       <div className="relative h-32 overflow-hidden">
-        {report.image_url ? (
+        <div className={`absolute inset-0 bg-gradient-to-br ${gradient} flex items-center justify-center`}>
+          <PinIcon className="w-9 h-9 text-white/70 transition-transform duration-500 group-hover:scale-110" />
+        </div>
+        {report.image_url && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={report.image_url}
             alt=""
-            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+            onError={(event) => {
+              event.currentTarget.style.display = "none";
+            }}
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
             loading="lazy"
             decoding="async"
           />
-        ) : (
-          <div className={`h-full w-full bg-gradient-to-br ${gradient} flex items-center justify-center`}>
-            <PinIcon className="w-9 h-9 text-white/70 transition-transform duration-500 group-hover:scale-110" />
-          </div>
         )}
         <div className="absolute top-2 left-2">
           <StatusBadge status={report.status} overlay />
