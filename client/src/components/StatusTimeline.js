@@ -27,7 +27,7 @@ function timeAgo(dateStr) {
 export default function StatusTimeline({ report, history = [] }) {
   const timeline = [
     { status: "reported", at: report.created_at },
-    ...history.map((h) => ({ status: h.new_status, at: h.created_at })),
+    ...history.map((h) => ({ status: h.new_status, at: h.created_at, changedBy: h.changed_by_name })),
   ];
 
   const currentIndex = STATUS_ORDER.indexOf(report.status);
@@ -98,8 +98,13 @@ export default function StatusTimeline({ report, history = [] }) {
                   </p>
                   {entry ? (
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5" suppressHydrationWarning>
-                      {formatDate(entry.at)} · {timeAgo(entry.at)}
+                      {formatDate(entry.at)} · {new Date(entry.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })} · {timeAgo(entry.at)}
                     </p>
+                    {entry.changedBy && (
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Updated by {entry.changedBy}
+                      </p>
+                    )}
                   ) : (
                     <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
                       Not yet
