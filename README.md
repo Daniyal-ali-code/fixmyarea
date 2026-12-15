@@ -87,7 +87,8 @@ Duplicate detection is a decision-support feature; it identifies potentially sim
 ### Administration
 
 - Access a protected administrator dashboard.
-- Review, search, filter, and sort submitted reports; the admin queue opens with the highest severity-based priority tier first.
+- Review and paginate through submitted reports in batches of 50; the admin queue opens with the highest severity-based priority tier first.
+- Sort the currently loaded page by report details, severity-based priority, support, and date.
 - Change report status.
 - Resolve reports with a required proof photo and an optional resolution note.
 - Review an administrative activity log showing who changed report statuses or user account controls, and who deleted reports.
@@ -316,7 +317,7 @@ Create a Supabase Storage bucket named `report-images` and configure the Supabas
 
 The repository includes `db/seed-admin.mjs` for administrator setup. Review the script and provide its required environment configuration before running it. Do not use a public registration form to grant administrator privileges.
 
-### 7. Start the development server
+The demo seed script is destructive: it deletes existing reports before inserting sample data. It refuses to run unless `ALLOW_DEMO_SEED=true` and `DATABASE_URL` points to a local database whose name includes `demo`, `test`, or `local`. Never point it at production.\n\n### 7. Start the development server
 
 ```bash
 pnpm dev
@@ -386,6 +387,8 @@ Do not copy production secrets into the repository. Use Vercel's Environment Var
 - Database access uses the server-side PostgreSQL connection.
 - Password-reset OTPs are stored as keyed HMAC hashes with expiry and attempt tracking.
 - The current rate limiter is in-memory and operates per serverless instance; it is best-effort protection, not a distributed rate limit across all Vercel instances.
+- Password-reset completion does not currently revoke other JWT sessions already issued to that account; those tokens remain valid until their normal expiry or account deactivation.
+- Supabase PostgreSQL connections are encrypted, but the current Node PostgreSQL configuration disables TLS certificate verification. Enable CA/hostname verification when the deployment's connection configuration supports it.
 
 Use non-sensitive test accounts and sample data when demonstrating the project. Never share production credentials or real users' private information.
 
