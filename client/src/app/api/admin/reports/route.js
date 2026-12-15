@@ -41,7 +41,7 @@ export async function GET(request) {
            SELECT report_id, COUNT(*)::int AS support_count
            FROM supports GROUP BY report_id
          ) s ON s.report_id = r.id
-         ORDER BY r.created_at DESC
+         ORDER BY ${PRIORITY_RANK_SQL} DESC, COALESCE(s.support_count, 0) DESC, r.created_at ASC
          LIMIT $1 OFFSET $2`,
         [limit, offset]
       ),
