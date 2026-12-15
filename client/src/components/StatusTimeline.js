@@ -97,6 +97,7 @@ export default function StatusTimeline({ report, history = [] }) {
                     )}
                   </p>
                   {entry ? (
+                    <>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5" suppressHydrationWarning>
                       {formatDate(entry.at)} · {new Date(entry.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })} · {timeAgo(entry.at)}
                     </p>
@@ -105,6 +106,7 @@ export default function StatusTimeline({ report, history = [] }) {
                         {entry.submitted ? "Submitted by" : "Updated by"} {entry.changedBy}
                       </p>
                     )}
+                    </>
                   ) : (
                     <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
                       Not yet
