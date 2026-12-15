@@ -159,6 +159,7 @@ export default function NewReportPage() {
   const [address, setAddress] = useState("");
 
   const [error, setError] = useState("");
+  const [locationError, setLocationError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [locating, setLocating] = useState(false);
   const [duplicates, setDuplicates] = useState(null);
@@ -225,10 +226,12 @@ export default function NewReportPage() {
   function handleMapPick(lat, lng) {
     setLatitude(lat.toFixed(6));
     setLongitude(lng.toFixed(6));
+    setLocationError("");
   }
 
   async function submitReport(force = false) {
     setError("");
+    setLocationError("");
     setDuplicates(null);
     setSubmitting(true);
 
@@ -242,7 +245,7 @@ export default function NewReportPage() {
     const lng = parseFloat(longitude);
 
     if (isNaN(lat) || isNaN(lng)) {
-      setError("Please select a location on the map or use your current location.");
+      setLocationError("Please select a location on the map or use your current location.");
       setSubmitting(false);
       return;
     }
@@ -902,6 +905,14 @@ export default function NewReportPage() {
                   ))}
                 </ul>
 
+                {locationError && (
+                  <div
+                    className="mt-3 rounded-xl border border-red-300/70 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-400/30 dark:bg-red-950/40 dark:text-red-300"
+                    role="alert"
+                  >
+                    {locationError}
+                  </div>
+                )}
                 <button
                   type="submit"
                   disabled={submitting || processingPhotos}
