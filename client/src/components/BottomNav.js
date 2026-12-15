@@ -129,9 +129,9 @@ export default function BottomNav() {
   if (user.role === "admin") {
     return shell(
       <>
-        <Tab href="/admin?tab=reports" label="All Reports" icon="clipboard" active={isAdmin && searchParams.get("tab") === "reports"} />
+        <Tab href="/admin/reports" label="All Reports" icon="clipboard" active={pathname === "/admin/reports"} />
         <Tab href="/admin/users" label="Users" icon="users" active={isAdminUsers} />
-        <CenterAction href="/admin" label="Dashboard" icon="dashboard" active={isAdmin && !isAdminUsers && searchParams.get("tab") !== "reports"} />
+        <CenterAction href="/admin" label="Dashboard" icon="dashboard" active={pathname === "/admin"} />
         <Tab href="/profile" label="My Profile" icon="user" active={isProfile} />
       </>,
       "grid-cols-4"
