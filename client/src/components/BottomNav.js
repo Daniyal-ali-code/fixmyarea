@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useAuth } from "./AuthProvider";
 
 // Inline SVG icons — no icon library, stroke inherits the tab color.
@@ -86,7 +86,6 @@ function CenterAction({ href, label, icon, active }) {
 // Compact floating glass tab bar.
 export default function BottomNav() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const { user, loading } = useAuth();
 
   const isHome = pathname === "/";
@@ -94,7 +93,6 @@ export default function BottomNav() {
   const isNewReport = pathname === "/reports/new";
   const isDashboard = pathname === "/dashboard";
   const isProfile = pathname === "/profile";
-  const isAdmin = pathname === "/admin" || pathname.startsWith("/admin");
   const isAdminUsers = pathname === "/admin/users";
   const isLogin = pathname === "/login";
 
