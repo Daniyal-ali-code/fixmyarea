@@ -17,6 +17,7 @@ import {
   MapIcon,
 } from "@/components/ui";
 import { query, logDbError } from "@/lib/db";
+import { PRIORITY_LABEL_SQL, PRIORITY_RANK_SQL } from "@/lib/priority-label";
 
 // The home page reads live reports and stats from the database on
 // every request. Without this it is prerendered at build time —
@@ -29,6 +30,7 @@ const REPORT_SELECT = `
   SELECT
     r.id, r.title, r.description, r.latitude, r.longitude, r.address,
     r.severity, r.status, r.priority_score, r.created_at,
+    ${PRIORITY_LABEL_SQL} AS priority_label,
     r.category_id, c.name AS category_name,
     u.name AS reporter_name,
     (SELECT COUNT(*)::int FROM supports s WHERE s.report_id = r.id) AS support_count,
@@ -44,7 +46,7 @@ async function RecentReports() {
   let loadError = false;
   try {
     const { rows } = await query(
-      `${REPORT_SELECT} ORDER BY r.priority_score DESC, r.created_at DESC LIMIT 6`
+      `${REPORT_SELECT} ORDER BY ${PRIORITY_RANK_SQL} DESC, support_count DESC, r.created_at ASC LIMIT 6`
     );
     reports = rows;
   } catch (err) {
