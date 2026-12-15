@@ -10,12 +10,14 @@ import { createPortal } from "react-dom";
 // contexts (reveal animations create them).
 export default function Modal({ onClose, label, children }) {
   const panelRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     function onKey(e) {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onCloseRef.current();
     }
     document.addEventListener("keydown", onKey);
     panelRef.current?.focus();
@@ -23,7 +25,7 @@ export default function Modal({ onClose, label, children }) {
       document.body.style.overflow = prevOverflow;
       document.removeEventListener("keydown", onKey);
     };
-  }, [onClose]);
+  }, []);
 
   if (typeof document === "undefined") return null;
 
