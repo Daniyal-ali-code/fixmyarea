@@ -29,6 +29,9 @@ const ICONS = {
   user: "M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 21a7 7 0 0 1 14 0",
   login: "M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3",
   shield: "M12 3l7 3v5c0 4.6-3 7.6-7 9-4-1.4-7-4.4-7-9V6l7-3zM9 12l2 2 4-4",
+  dashboard: "M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z",
+  users: "M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 8v6M23 11h-6",
+  clipboard: "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 3h6v4H9zM9 12h6M9 16h6",
 };
 
 // One tab: icon + label inside a glass pill when active.
@@ -91,6 +94,7 @@ export default function BottomNav() {
   const isDashboard = pathname === "/dashboard";
   const isProfile = pathname === "/profile";
   const isAdmin = pathname === "/admin" || pathname.startsWith("/admin");
+  const isAdminUsers = pathname === "/admin/users";
   const isLogin = pathname === "/login";
 
   const shell = (children, cols) => (
@@ -121,22 +125,26 @@ export default function BottomNav() {
     );
   }
 
-  const center =
-    user.role === "admin"
-      ? { href: "/admin", label: "Admin", icon: "shield", active: isAdmin }
-      : { href: "/reports/new", label: "Report", icon: "plus", active: isNewReport };
+  if (user.role === "admin") {
+    return shell(
+      <>
+        <Tab href="/admin?tab=reports" label="All Reports" icon="clipboard" active={isAdmin && typeof window !== "undefined" && window.location.search.includes("tab=reports")} />
+        <Tab href="/admin/users" label="Users" icon="users" active={isAdminUsers} />
+        <CenterAction href="/admin" label="Dashboard" icon="dashboard" active={isAdmin && !isAdminUsers && !(typeof window !== "undefined" && window.location.search.includes("tab=reports"))} />
+        <Tab href="/profile" label="My Profile" icon="user" active={isProfile} />
+      </>,
+      "grid-cols-4"
+    );
+  }
+
+  const center = { href: "/reports/new", label: "Report", icon: "plus", active: isNewReport };
 
   return shell(
     <>
       <Tab href="/" label="Home" icon="home" active={isHome} />
       <Tab href="/reports" label="Reports" icon="reports" active={isReports && !isNewReport} />
       <CenterAction {...center} />
-      <Tab
-        href="/dashboard"
-        label="My Reports"
-        icon="user"
-        active={isDashboard || isProfile}
-      />
+      <Tab href="/dashboard" label="My Reports" icon="user" active={isDashboard || isProfile} />
     </>,
     "grid-cols-4"
   );
