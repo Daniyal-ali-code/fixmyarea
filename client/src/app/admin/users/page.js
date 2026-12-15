@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import { Alert, LoadingNote, cardClass, eyebrowClass, h1Class } from "@/components/ui";
 
@@ -126,7 +127,7 @@ export default function AdminUsersPage() {
                     {(account.name || "?").trim().charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-sm font-semibold text-slate-900 dark:text-white">{account.name}</h2>
+                    <Link href={`/admin/users/${account.id}`} className="truncate text-sm font-semibold text-slate-900 hover:text-orange-600 dark:text-white dark:hover:text-orange-300 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded">{account.name}</Link>
                     <p className="truncate text-xs text-slate-500 dark:text-slate-400">{account.email}</p>
                     <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                       Joined {formatDate(account.created_at)} · {account.report_count} {account.report_count === 1 ? "report" : "reports"}
@@ -134,6 +135,9 @@ export default function AdminUsersPage() {
                   </div>
                   <span className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${account.role === "admin" ? "border-violet-400/40 bg-violet-500/10 text-violet-700 dark:text-violet-300" : "border-slate-300/70 bg-slate-500/10 text-slate-600 dark:border-white/15 dark:text-slate-300"}`}>
                     {account.role === "admin" ? "Admin" : "User"}
+                  </span>
+                  <span className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${account.is_active ? "border-emerald-400/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "border-red-400/40 bg-red-500/10 text-red-700 dark:text-red-300"}`}>
+                    {account.is_active ? "Active" : "Deactivated"}
                   </span>
                 </article>
               ))}
@@ -153,9 +157,6 @@ export default function AdminUsersPage() {
           </div>
         </div>
 
-        <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
-          This version provides account browsing and search. Account activation controls are not available because the current database schema does not include an account-status field.
-        </p>
       </div>
     </main>
   );
