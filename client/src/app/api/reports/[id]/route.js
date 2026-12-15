@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { query, logDbError } from '@/lib/db';
+import { query, withTransaction, logDbError } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 import { parseIdParam, parseJsonBody } from '@/lib/http';
 import { deleteByUrl } from '@/lib/storage';
@@ -81,7 +81,7 @@ export async function DELETE(request, { params }) {
       return NextResponse.json({ error: 'Invalid report id' }, { status: 400 });
     }
 
-    const { rows } = await query('SELECT user_id FROM reports WHERE id = $1', [reportId]);
+    const { rows } = await query('SELECT user_id, title FROM reports WHERE id = $1', [reportId]);
     if (rows.length === 0) {
       return NextResponse.json({ error: 'Report not found' }, { status: 404 });
     }
@@ -95,7 +95,25 @@ export async function DELETE(request, { params }) {
        SELECT url FROM report_images WHERE report_id = $1`,
       [reportId]
     );
-    await query('DELETE FROM reports WHERE id = $1', [reportId]);
+    if (user.role === 'admin') {
+      // Admin deletions through this shared endpoint must be audited too;
+      // the dedicated admin route is not the only reachable API path.
+      await withTransaction(async (client) => {
+        const deleted = await client.query(
+          'DELETE FROM reports WHERE id = $1 RETURNING id',
+          [reportId]
+        );
+        if (deleted.rows.length === 0) throw new Error('REPORT_NOT_FOUND');
+        await client.query(
+          `INSERT INTO admin_activity_logs
+             (actor_id, action, entity_type, entity_id, entity_label, details)
+           VALUES ($1, 'report_deleted', 'report', $2, $3, $4::jsonb)`,
+          [user.id, reportId, rows[0].title, JSON.stringify({ title: rows[0].title })]
+        );
+      });
+    } else {
+      await query('DELETE FROM reports WHERE id = $1', [reportId]);
+    }
     for (const f of files.rows) {
       if (f.url) await deleteByUrl(f.url).catch(() => {});
     }
