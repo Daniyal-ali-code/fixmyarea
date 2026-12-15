@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import { query, withTransaction, logDbError } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
-import { notifyUser } from '@/lib/notify';
 import { parseIdParam, parseJsonBody, VALID_STATUSES } from '@/lib/http';
 import { deleteFromBucket, uploadToBucket } from '@/lib/storage';
 import { notify } from '@/lib/notify';
@@ -195,20 +194,6 @@ export async function PATCH(request, { params }) {
         { error: 'Report status changed concurrently, please reload and retry' },
         { status: 409 }
       );
-    }
-
-    // Best-effort notification for the report's owner. Never break the
-    // status change if this fails.
-    try {
-      await notifyUser({
-        userId: updated.user_id,
-        actorId: user.id,
-        reportId: updated.id,
-        type: 'status_changed',
-        payload: { old_status: oldStatus, new_status: status },
-      });
-    } catch (notifErr) {
-      logDbError('notifyUser after status change failed', notifErr);
     }
 
     return NextResponse.json({
