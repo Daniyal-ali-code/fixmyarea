@@ -96,6 +96,7 @@ export const REQUIRED_TABLES = [
   'password_reset_otps',
   'comments',
   'notifications',
+  'admin_activity_logs',
 ];
 
 // Probe the database for /api/health. Returns only coarse state:
