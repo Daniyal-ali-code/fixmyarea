@@ -87,7 +87,7 @@ Duplicate detection is a decision-support feature; it identifies potentially sim
 ### Administration
 
 - Access a protected administrator dashboard.
-- Review, search, filter, and sort submitted reports.
+- Review, search, filter, and sort submitted reports; the admin queue opens with the highest severity-based priority tier first.
 - Change report status.
 - Resolve reports with a required proof photo and an optional resolution note.
 - Review an administrative activity log showing who changed report statuses or user account controls, and who deleted reports.
@@ -383,7 +383,7 @@ Do not copy production secrets into the repository. Use Vercel's Environment Var
 - Report photo uploads enforce per-file, per-request, and per-report limits.
 - Supabase service-role credentials are used only in server-side code.
 - Database access uses the server-side PostgreSQL connection.
-- Password-reset OTPs are stored as hashes with expiry and attempt tracking.
+- Password-reset OTPs are stored as keyed HMAC hashes with expiry and attempt tracking.
 - The current rate limiter is in-memory and operates per serverless instance; it is best-effort protection, not a distributed rate limit across all Vercel instances.
 
 Use non-sensitive test accounts and sample data when demonstrating the project. Never share production credentials or real users' private information.
