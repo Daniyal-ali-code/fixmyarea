@@ -13,6 +13,7 @@ import {
   btnSecondary,
 } from "@/components/ui";
 import { query } from "@/lib/db";
+import { PRIORITY_LABEL_SQL, PRIORITY_RANK_SQL } from "@/lib/priority-label";
 import {
   STATUS_VALUES,
   SORT_OPTIONS,
@@ -50,7 +51,7 @@ async function getCategories() {
 }
 
 const ORDER_BY = {
-  urgent: "r.priority_score DESC, r.created_at DESC",
+  urgent: `${PRIORITY_RANK_SQL} DESC, support_count DESC, r.created_at ASC`,
   newest: "r.created_at DESC",
   supported: "support_count DESC, r.created_at DESC",
 };
@@ -90,6 +91,8 @@ async function getReports({ status, category_id, q, sort, page, view }) {
         `SELECT
            r.id, r.title, r.description, r.address, r.latitude, r.longitude,
            r.severity, r.status, r.priority_score, r.created_at,
+           ${PRIORITY_LABEL_SQL} AS priority_label,
+           ${PRIORITY_RANK_SQL} AS priority_rank,
            r.category_id, c.name AS category_name,
            u.name AS reporter_name,
            (SELECT COUNT(*)::int FROM supports s WHERE s.report_id = r.id) AS support_count,
