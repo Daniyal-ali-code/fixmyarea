@@ -355,6 +355,7 @@ export default async function ReportDetailPage({ params, searchParams }) {
                     </p>
                     <div className="flex justify-center">
                       <SupportButton
+                        key={report.id}
                         reportId={report.id}
                         initialCount={report.support_count}
                       />
