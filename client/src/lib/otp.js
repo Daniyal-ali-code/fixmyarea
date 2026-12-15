@@ -1,9 +1,9 @@
 // Helpers for the forgot-password OTP flow.
 //
 // The raw 6-digit code is shown to the user exactly once (inside the
-// emailed message) and never stored: only its SHA-256 hash goes in
-// the password_reset_otps table, so a database leak alone cannot
-// reset anyone's password. Codes are single-use, expire after
+// emailed message) and never stored: only its keyed HMAC digest goes
+// in the password_reset_otps table, so a database-only leak does not
+// enable offline guessing of the code. Codes are single-use, expire after
 // 10 minutes, and allow at most 5 verify attempts.
 import crypto from 'crypto';
 
