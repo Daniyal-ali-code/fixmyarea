@@ -53,10 +53,12 @@ const getReport = cache(async (id) => {
 async function getStatusHistory(reportId) {
   try {
     const { rows } = await query(
-      `SELECT old_status, new_status, created_at
-       FROM status_history
-       WHERE report_id = $1
-       ORDER BY created_at ASC`,
+      `SELECT sh.old_status, sh.new_status, sh.created_at,
+              u.name AS changed_by_name
+       FROM status_history sh
+       LEFT JOIN users u ON u.id = sh.changed_by
+       WHERE sh.report_id = $1
+       ORDER BY sh.created_at ASC, sh.id ASC`,
       [reportId]
     );
     return rows;
