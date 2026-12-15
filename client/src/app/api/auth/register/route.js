@@ -47,7 +47,7 @@ export async function POST(request) {
     // bcrypt truncates past 72 bytes, so cap the password there.
     if (password.length < 8 || Buffer.byteLength(password, 'utf8') > 72) {
       return NextResponse.json(
-        { error: 'Password must be between 8 and 72 characters' },
+        { error: 'Password must be at least 8 characters and no more than 72 UTF-8 bytes' },
         { status: 400 }
       );
     }
