@@ -1118,9 +1118,7 @@ function TrendChart({ trend }) {
     });
 
   const choosePoint = (day, series, x, y) => {
-    setActivePoint((current) =>
-      current?.day === day && current?.series === series ? null : { day, series, x, y }
-    );
+    setActivePoint({ day, series, x, y });
   };
   const activeDay = activePoint && trend.find((d) => d.day === activePoint.day);
   const activeReports = activeDay
@@ -1131,7 +1129,6 @@ function TrendChart({ trend }) {
     <div
       ref={ref}
       className="relative"
-      onMouseLeave={() => setActivePoint(null)}
     >
       <svg
         viewBox={\`0 0 \${W} \${H}\`}
@@ -1182,11 +1179,11 @@ function TrendChart({ trend }) {
           return (
             <g key={\`created-\${day.day}\`}>
               <circle
-                cx={cx} cy={cy} r="10" fill="transparent" role="button" tabIndex="0"
+                cx={cx - 3} cy={cy} r="9" fill="transparent" role="button" tabIndex="0"
                 aria-label={\`\${day.created} reports created on \${dayLabel(day.day)}. Show report details.\`}
-                onMouseEnter={() => setActivePoint({ day: day.day, series: "created", x: cx, y: cy })}
-                onFocus={() => setActivePoint({ day: day.day, series: "created", x: cx, y: cy })}
-                onClick={() => choosePoint(day.day, "created", cx, cy)}
+                onMouseEnter={() => setActivePoint({ day: day.day, series: "created", x: cx - 3, y: cy })}
+                onFocus={() => setActivePoint({ day: day.day, series: "created", x: cx - 3, y: cy })}
+                onClick={() => choosePoint(day.day, "created", cx - 3, cy)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
@@ -1195,7 +1192,7 @@ function TrendChart({ trend }) {
                 }}
                 style={{ cursor: "pointer", outline: "none" }}
               />
-              <circle data-chart-dot cx={cx} cy={cy} r="3" fill="#0ea5e9"
+              <circle data-chart-dot cx={cx - 3} cy={cy} r="3" fill="#0ea5e9"
                 stroke="#fff" strokeWidth="1.5" pointerEvents="none" />
             </g>
           );
@@ -1205,11 +1202,11 @@ function TrendChart({ trend }) {
           return (
             <g key={\`resolved-\${day.day}\`}>
               <circle
-                cx={cx} cy={cy} r="10" fill="transparent" role="button" tabIndex="0"
+                cx={cx + 3} cy={cy} r="9" fill="transparent" role="button" tabIndex="0"
                 aria-label={\`\${day.resolved} reports resolved on \${dayLabel(day.day)}. Show report details.\`}
-                onMouseEnter={() => setActivePoint({ day: day.day, series: "resolved", x: cx, y: cy })}
-                onFocus={() => setActivePoint({ day: day.day, series: "resolved", x: cx, y: cy })}
-                onClick={() => choosePoint(day.day, "resolved", cx, cy)}
+                onMouseEnter={() => setActivePoint({ day: day.day, series: "resolved", x: cx + 3, y: cy })}
+                onFocus={() => setActivePoint({ day: day.day, series: "resolved", x: cx + 3, y: cy })}
+                onClick={() => choosePoint(day.day, "resolved", cx + 3, cy)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
@@ -1218,7 +1215,7 @@ function TrendChart({ trend }) {
                 }}
                 style={{ cursor: "pointer", outline: "none" }}
               />
-              <circle data-chart-dot cx={cx} cy={cy} r="3" fill="#10b981"
+              <circle data-chart-dot cx={cx + 3} cy={cy} r="3" fill="#10b981"
                 stroke="#fff" strokeWidth="1.5" pointerEvents="none" />
             </g>
           );
