@@ -314,7 +314,7 @@ FROM information_schema.tables
 WHERE table_schema = 'public'
   AND table_name IN ('users', 'categories', 'reports', 'report_images',
                      'supports', 'status_history', 'password_reset_otps',
-                     'comments', 'notifications')
+                     'comments', 'notifications', 'admin_activity_logs')
 ORDER BY table_name;
 
 SELECT COUNT(*) AS category_count FROM categories;
