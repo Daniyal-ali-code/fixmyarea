@@ -346,7 +346,6 @@ The variable names below are defined in `client/.env.example`. Add real values t
 | `DATABASE_URL` | Core application | PostgreSQL connection string |
 | `JWT_SECRET` | Authentication | Long, random secret used to sign the application's JWTs |
 | `NEXT_PUBLIC_SUPABASE_URL` | Image storage | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase client integrations | Public anon key documented by the environment template |
 | `SUPABASE_SERVICE_ROLE_KEY` | Image uploads | Private server-side key used by the Storage integration |
 | `SMTP_HOST` | Password reset | SMTP server hostname |
 | `SMTP_PORT` | Password reset | SMTP server port |
