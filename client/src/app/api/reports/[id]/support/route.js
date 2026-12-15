@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { query, withTransaction, logDbError } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
-import { notifyUser } from '@/lib/notify';
 import { computePriority } from '@/lib/priority.service';
 import { parseIdParam } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -105,28 +104,6 @@ export async function POST(request, { params }) {
       'SELECT COUNT(*)::int AS n FROM supports WHERE report_id = $1',
       [reportId]
     );
-
-    // Notify the report owner when someone NEW supports (not when they
-    // toggle off). Skip if they're the owner (can't happen — self-support
-    // is blocked above) or if this is an unsupport.
-    if (supported) {
-      try {
-        const report = await query(
-          'SELECT user_id, title FROM reports WHERE id = $1',
-          [reportId]
-        );
-        if (report.rows.length > 0 && report.rows[0].user_id !== user.id) {
-          await notifyUser({
-            userId: report.rows[0].user_id,
-            actorId: user.id,
-            reportId,
-            type: 'support',
-          });
-        }
-      } catch (notifErr) {
-        logDbError('notifyUser after support failed', notifErr);
-      }
-    }
 
     return NextResponse.json({ supported, support_count: count.rows[0].n });
   } catch (err) {
