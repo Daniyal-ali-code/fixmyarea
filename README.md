@@ -317,7 +317,9 @@ Create a Supabase Storage bucket named `report-images` and configure the Supabas
 
 The repository includes `db/seed-admin.mjs` for administrator setup. Review the script and provide its required environment configuration before running it. Do not use a public registration form to grant administrator privileges.
 
-The demo seed script is destructive: it deletes existing reports before inserting sample data. It refuses to run unless `ALLOW_DEMO_SEED=true` and `DATABASE_URL` points to a local database whose name includes `demo`, `test`, or `local`. Never point it at production.\n\n### 7. Start the development server
+The demo seed script is destructive: it deletes existing reports before inserting sample data. It refuses to run unless `ALLOW_DEMO_SEED=true` and `DATABASE_URL` points to a local database whose name includes `demo`, `test`, or `local`. Never point it at production.
+
+### 7. Start the development server
 
 ```bash
 pnpm dev
