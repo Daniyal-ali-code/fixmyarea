@@ -46,6 +46,8 @@ const AdminReportsMap = dynamic(() => import("@/components/ReportsMap"), {
 const STATUS_OPTIONS = ["reported", "under_review", "in_progress", "resolved"];
 const ACTION_STATUSES = ["reported", "under_review", "in_progress"];
 
+const REPORTS_PAGE_SIZE = 50;
+
 const SORT_COLUMNS = [
   { key: "id", label: "ID", get: (r) => r.id },
   { key: "created_at", label: "Time", get: (r) => new Date(r.created_at).getTime() },
@@ -85,6 +87,9 @@ export default function AdminPage() {
   const { user, loading: authLoading } = useAuth();
 
   const [reports, setReports] = useState([]);
+  const [reportsTotal, setReportsTotal] = useState(0);
+  const [reportsPage, setReportsPage] = useState(1);
+  const [reportsLoading, setReportsLoading] = useState(true);
   const [mapReports, setMapReports] = useState([]);
   const [mapLoading, setMapLoading] = useState(true);
   const [mapError, setMapError] = useState("");
@@ -140,19 +145,10 @@ export default function AdminPage() {
       setLoading(true);
       setError("");
       try {
-        const [r1, r2, r3] = await Promise.all([
-          fetch("/api/admin/reports", { credentials: "include" }),
+        const [r2, r3] = await Promise.all([
           fetch("/api/admin/analytics", { credentials: "include" }),
           fetch("/api/admin/map-reports", { credentials: "include" }),
         ]);
-
-        if (!r1.ok) {
-          const body = await r1.json().catch(() => ({}));
-          throw new Error(body.error || "Failed to load reports");
-        }
-
-        const reportsData = await r1.json();
-        if (!cancelled) setReports(reportsData.reports || []);
 
         if (!r2.ok) {
           if (!cancelled) setAnalyticsError("Analytics could not be loaded.");
@@ -182,6 +178,37 @@ export default function AdminPage() {
       cancelled = true;
     };
   }, [user]);
+
+  useEffect(() => {
+    if (!user || user.role !== "admin") return;
+    let cancelled = false;
+
+    (async () => {
+      setReportsLoading(true);
+      try {
+        const offset = (reportsPage - 1) * REPORTS_PAGE_SIZE;
+        const res = await fetch(
+          `/api/admin/reports?limit=${REPORTS_PAGE_SIZE}&offset=${offset}`,
+          { credentials: "include" }
+        );
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Failed to load reports");
+        if (!cancelled) {
+          setReports(data.reports || []);
+          setReportsTotal(data.total || 0);
+          setError("");
+        }
+      } catch (err) {
+        if (!cancelled) setError(err.message);
+      } finally {
+        if (!cancelled) setReportsLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, reportsPage]);
 
   // Escape closes the resolve modal.
   useEffect(() => {
@@ -335,6 +362,8 @@ export default function AdminPage() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Delete failed");
       setReports((prev) => prev.filter((r) => r.id !== id));
+      setReportsTotal((prev) => Math.max(0, prev - 1));
+      if (reports.length === 1 && reportsPage > 1) setReportsPage((page) => page - 1);
       setDeleteTarget(null);
       refreshAnalytics();
     } catch (err) {
@@ -669,7 +698,7 @@ export default function AdminPage() {
               })}
               {sortStack.length > 1 && (
                 <button
-                  onClick={() => setSortStack([{ key: "created_at", dir: "desc" }])}
+                  onClick={() => setSortStack([{ key: "priority_rank", dir: "desc" }])}
                   className="ml-1 min-h-9 px-2 text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:text-orange-600 dark:hover:text-orange-400 underline underline-offset-4 transition"
                 >
                   reset
@@ -680,9 +709,9 @@ export default function AdminPage() {
               Click to sort by one column. Shift+click another column to add a secondary sort. Click the same column again to flip direction.
             </p>
 
-            {loading && reports.length === 0 ? (
+            {(loading || reportsLoading) && reports.length === 0 ? (
               <LoadingNote>Loading reports…</LoadingNote>
-            ) : sortedReports.length === 0 && !loading ? (
+            ) : sortedReports.length === 0 && !loading && !reportsLoading ? (
               <div className={`${cardClass} p-8 text-center`}>
                 <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full glass text-orange-500">
                   <PinIcon className="w-5 h-5" />
@@ -702,6 +731,35 @@ export default function AdminPage() {
                     onDelete={requestDelete}
                   />
                 ))}
+              </div>
+            )}
+            {reportsTotal > 0 && (
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/70 pt-4 dark:border-white/10">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Showing {(reportsPage - 1) * REPORTS_PAGE_SIZE + 1}–
+                  {Math.min(reportsPage * REPORTS_PAGE_SIZE, reportsTotal)} of {reportsTotal} reports
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setReportsPage((page) => Math.max(1, page - 1))}
+                    disabled={reportsPage === 1 || reportsLoading}
+                    className={chipInactive}
+                  >
+                    Previous
+                  </button>
+                  <span className="min-w-20 text-center text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                    Page {reportsPage} of {Math.max(1, Math.ceil(reportsTotal / REPORTS_PAGE_SIZE))}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setReportsPage((page) => page + 1)}
+                    disabled={reportsPage >= Math.ceil(reportsTotal / REPORTS_PAGE_SIZE) || reportsLoading}
+                    className={chipInactive}
+                  >
+                    Next
+                  </button>
+                </div>
               </div>
             )}
           </section>
