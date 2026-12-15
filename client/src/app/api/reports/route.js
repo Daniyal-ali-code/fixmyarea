@@ -8,15 +8,6 @@ import { PRIORITY_LABEL_SQL, PRIORITY_RANK_SQL } from '@/lib/priority-label';
 import { parseJsonBody, parsePagination, VALID_STATUSES } from '@/lib/http';
 import { checkRateLimit } from '@/lib/rate-limit';
 
-// Fresh-age priority score, equivalent to the stored priority_score
-// (severity*10 + min(support,50)*2 + min(age_days,30)*0.5) but with the
-// age component computed at query time so it never goes stale.
-const FRESH_SCORE_SQL = `(
-  r.severity * 10
-  + LEAST(COALESCE(s.support_count, 0), 50) * 2
-  + LEAST(EXTRACT(EPOCH FROM (NOW() - r.created_at)) / 86400, 30) * 0.5
-)`;
-
 const SUPPORT_COUNT_JOIN = `LEFT JOIN (
   SELECT report_id, COUNT(*)::int AS support_count
   FROM supports GROUP BY report_id
@@ -86,7 +77,7 @@ export async function GET(request) {
          JOIN users u      ON u.id = r.user_id
          ${SUPPORT_COUNT_JOIN}
          ${whereClause}
-         ORDER BY ${FRESH_SCORE_SQL} DESC, r.created_at DESC
+         ORDER BY ${PRIORITY_RANK_SQL} DESC, COALESCE(s.support_count, 0) DESC, r.created_at ASC
          LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
         [...params, limit, offset]
       ),
