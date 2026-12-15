@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useAuth } from "@/components/AuthProvider";
 import Modal from "@/components/Modal";
 import Tabs from "@/components/Tabs";
@@ -35,6 +36,11 @@ import {
   h3Class,
 } from "@/components/ui";
 import { STATUS_LABELS } from "@/lib/status";
+
+const AdminReportsMap = dynamic(() => import("@/components/ReportsMap"), {
+  ssr: false,
+  loading: () => <div className="map-reports glass-card shimmer" aria-hidden="true" />,
+});
 
 const STATUS_OPTIONS = ["reported", "under_review", "in_progress", "resolved"];
 const ACTION_STATUSES = ["reported", "under_review", "in_progress"];
@@ -78,6 +84,9 @@ export default function AdminPage() {
   const { user, loading: authLoading } = useAuth();
 
   const [reports, setReports] = useState([]);
+  const [mapReports, setMapReports] = useState([]);
+  const [mapLoading, setMapLoading] = useState(true);
+  const [mapError, setMapError] = useState("");
   const [analytics, setAnalytics] = useState(null);
   const [analyticsError, setAnalyticsError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -130,9 +139,10 @@ export default function AdminPage() {
       setLoading(true);
       setError("");
       try {
-        const [r1, r2] = await Promise.all([
+        const [r1, r2, r3] = await Promise.all([
           fetch("/api/admin/reports", { credentials: "include" }),
           fetch("/api/admin/analytics", { credentials: "include" }),
+          fetch("/api/admin/map-reports", { credentials: "include" }),
         ]);
 
         if (!r1.ok) {
@@ -149,10 +159,21 @@ export default function AdminPage() {
           const analyticsData = await r2.json();
           if (!cancelled) setAnalytics(analyticsData);
         }
+
+        if (!r3.ok) {
+          if (!cancelled) setMapError("The report locations map could not be loaded.");
+        } else {
+          const mapData = await r3.json();
+          if (!cancelled) setMapReports(mapData.reports || []);
+        }
+        if (!cancelled) setMapLoading(false);
       } catch (err) {
         if (!cancelled) setError(err.message);
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+          setMapLoading(false);
+        }
       }
     })();
 
@@ -543,6 +564,42 @@ export default function AdminPage() {
                     </div>
                   </Reveal>
                 </div>
+
+                <Reveal delay={160} className="mt-3">
+                  <div className={`${cardClass} p-4`}>
+                    <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+                      <div>
+                        <h2 className={h3Class}>Report locations</h2>
+                        <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">
+                          Explore reported issues across the city. Select a pin to view its report.
+                        </p>
+                      </div>
+                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                        {mapReports.length} mapped reports
+                      </span>
+                    </div>
+                    {mapError ? (
+                      <p className="text-sm text-rose-600 dark:text-rose-400">{mapError}</p>
+                    ) : mapLoading ? (
+                      <LoadingNote>Loading report locations…</LoadingNote>
+                    ) : mapReports.length === 0 ? (
+                      <p className="text-sm text-slate-500 dark:text-slate-400">
+                        No reports with map coordinates are available yet.
+                      </p>
+                    ) : (
+                      <>
+                        <AdminReportsMap reports={mapReports} />
+                        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                          <span className="mr-0.5 text-xs text-slate-500 dark:text-slate-400">Pin colors:</span>
+                          <span className="rounded-full bg-sky-500/10 px-2 py-1 text-xs text-sky-700 dark:text-sky-300">Reported</span>
+                          <span className="rounded-full bg-amber-500/10 px-2 py-1 text-xs text-amber-700 dark:text-amber-300">Under review</span>
+                          <span className="rounded-full bg-violet-500/10 px-2 py-1 text-xs text-violet-700 dark:text-violet-300">In progress</span>
+                          <span className="rounded-full bg-emerald-500/10 px-2 py-1 text-xs text-emerald-700 dark:text-emerald-300">Resolved</span>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </Reveal>
               </>
             ) : (
               <div className={`${cardClass} p-8 text-center`}>
@@ -989,6 +1046,7 @@ const CHART_PAD = { top: 14, right: 14, bottom: 28, left: 30 };
 
 function TrendChart({ trend }) {
   const ref = useRef(null);
+  const [activePoint, setActivePoint] = useState(null);
   const W = CHART_W;
   const H = CHART_H;
   const PAD = CHART_PAD;
@@ -1002,8 +1060,8 @@ function TrendChart({ trend }) {
       const pts = (key) => trend.map((d, i) => [x(i), y(d[key])]);
       const smooth = (p) => {
         if (p.length === 0) return "";
-        if (p.length === 1) return `M ${p[0][0]} ${p[0][1]}`;
-        let d = `M ${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
+        if (p.length === 1) return \`M \${p[0][0]} \${p[0][1]}\`;
+        let d = \`M \${p[0][0].toFixed(1)} \${p[0][1].toFixed(1)}\`;
         for (let i = 0; i < p.length - 1; i++) {
           const p0 = p[i - 1] || p[i];
           const p1 = p[i];
@@ -1013,14 +1071,14 @@ function TrendChart({ trend }) {
           const c1y = p1[1] + (p2[1] - p0[1]) / 6;
           const c2x = p2[0] - (p3[0] - p1[0]) / 6;
           const c2y = p2[1] - (p3[1] - p1[1]) / 6;
-          d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+          d += \` C \${c1x.toFixed(1)} \${c1y.toFixed(1)}, \${c2x.toFixed(1)} \${c2y.toFixed(1)}, \${p2[0].toFixed(1)} \${p2[1].toFixed(1)}\`;
         }
         return d;
       };
       const area = (p) =>
         p.length === 0
           ? ""
-          : `${smooth(p)} L ${p[p.length - 1][0].toFixed(1)} ${H - PAD.bottom} L ${p[0][0].toFixed(1)} ${H - PAD.bottom} Z`;
+          : \`\${smooth(p)} L \${p[p.length - 1][0].toFixed(1)} \${H - PAD.bottom} L \${p[0][0].toFixed(1)} \${H - PAD.bottom} Z\`;
       const cp = pts("created");
       const rp = pts("resolved");
       return {
@@ -1040,37 +1098,46 @@ function TrendChart({ trend }) {
       const lines = el.querySelectorAll("[data-chart-line]");
       const areas = el.querySelectorAll("[data-chart-area]");
       const dots = el.querySelectorAll("[data-chart-dot]");
-      gsap.fromTo(
-        lines,
-        { strokeDashoffset: 1 },
-        { strokeDashoffset: 0, duration: 1.1, ease: "power2.out", stagger: 0.15, overwrite: true }
-      );
-      gsap.fromTo(
-        areas,
-        { opacity: 0 },
-        { opacity: 1, duration: 0.9, delay: 0.35, ease: "power1.out", overwrite: true }
-      );
-      gsap.fromTo(
-        dots,
-        { scale: 0, transformOrigin: "center" },
-        { scale: 1, duration: 0.35, delay: 0.5, stagger: 0.03, ease: "back.out(2)", overwrite: true, clearProps: "transform" }
-      );
+      gsap.fromTo(lines, { strokeDashoffset: 1 }, {
+        strokeDashoffset: 0, duration: 1.1, ease: "power2.out", stagger: 0.15, overwrite: true
+      });
+      gsap.fromTo(areas, { opacity: 0 }, {
+        opacity: 1, duration: 0.9, delay: 0.35, ease: "power1.out", overwrite: true
+      });
+      gsap.fromTo(dots, { scale: 0, transformOrigin: "center" }, {
+        scale: 1, duration: 0.35, delay: 0.5, stagger: 0.03, ease: "back.out(2)",
+        overwrite: true, clearProps: "transform"
+      });
     });
   }, [trend]);
 
   const dayLabel = (day) =>
-    new Date(`${day}T00:00:00`).toLocaleDateString(undefined, {
+    new Date(\`\${day}T00:00:00\`).toLocaleDateString(undefined, {
       day: "numeric",
       month: "short",
     });
 
+  const choosePoint = (day, series, x, y) => {
+    setActivePoint((current) =>
+      current?.day === day && current?.series === series ? null : { day, series, x, y }
+    );
+  };
+  const activeDay = activePoint && trend.find((d) => d.day === activePoint.day);
+  const activeReports = activeDay
+    ? activeDay[\`\${activePoint.series}_reports\`] || []
+    : [];
+
   return (
-    <div ref={ref}>
+    <div
+      ref={ref}
+      className="relative"
+      onMouseLeave={() => setActivePoint(null)}
+    >
       <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="w-full h-auto"
+        viewBox={\`0 0 \${W} \${H}\`}
+        className="w-full h-auto overflow-visible"
         role="img"
-        aria-label={`Line chart of reports created and resolved over the last 14 days. Peak ${max} in one day.`}
+        aria-label={\`Line chart of reports created and resolved over the last 14 days. Peak \${max} in one day.\`}
       >
         <defs>
           <linearGradient id="trend-created" x1="0" y1="0" x2="0" y2="1">
@@ -1088,20 +1155,13 @@ function TrendChart({ trend }) {
           return (
             <g key={f}>
               <line
-                x1={PAD.left}
-                x2={W - PAD.right}
-                y1={yy}
-                y2={yy}
+                x1={PAD.left} x2={W - PAD.right} y1={yy} y2={yy}
                 className="stroke-slate-400/25 dark:stroke-white/10"
-                strokeWidth="1"
-                strokeDasharray="3 5"
+                strokeWidth="1" strokeDasharray="3 5"
               />
               <text
-                x={PAD.left - 8}
-                y={yy + 4}
-                textAnchor="end"
-                fontSize="11"
-                fontWeight="500"
+                x={PAD.left - 8} y={yy + 4} textAnchor="end"
+                fontSize="11" fontWeight="500"
                 className="fill-slate-500 dark:fill-slate-400"
               >
                 {Math.round(max * f)}
@@ -1112,32 +1172,57 @@ function TrendChart({ trend }) {
 
         <path data-chart-area d={createdArea} fill="url(#trend-created)" />
         <path data-chart-area d={resolvedArea} fill="url(#trend-resolved)" />
-        <path
-          data-chart-line
-          d={createdPath}
-          fill="none"
-          stroke="#0ea5e9"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          pathLength="1"
-          strokeDasharray="1"
-        />
-        <path
-          data-chart-line
-          d={resolvedPath}
-          fill="none"
-          stroke="#10b981"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          pathLength="1"
-          strokeDasharray="1"
-        />
-        {points.created.map(([cx, cy], i) => (
-          <circle key={`c${i}`} data-chart-dot cx={cx} cy={cy} r="3" fill="#0ea5e9" stroke="#fff" strokeWidth="1.5" />
-        ))}
-        {points.resolved.map(([cx, cy], i) => (
-          <circle key={`r${i}`} data-chart-dot cx={cx} cy={cy} r="3" fill="#10b981" stroke="#fff" strokeWidth="1.5" />
-        ))}
+        <path data-chart-line d={createdPath} fill="none" stroke="#0ea5e9"
+          strokeWidth="2.5" strokeLinecap="round" pathLength="1" strokeDasharray="1" />
+        <path data-chart-line d={resolvedPath} fill="none" stroke="#10b981"
+          strokeWidth="2.5" strokeLinecap="round" pathLength="1" strokeDasharray="1" />
+
+        {points.created.map(([cx, cy], i) => {
+          const day = trend[i];
+          return (
+            <g key={\`created-\${day.day}\`}>
+              <circle
+                cx={cx} cy={cy} r="10" fill="transparent" role="button" tabIndex="0"
+                aria-label={\`\${day.created} reports created on \${dayLabel(day.day)}. Show report details.\`}
+                onMouseEnter={() => setActivePoint({ day: day.day, series: "created", x: cx, y: cy })}
+                onFocus={() => setActivePoint({ day: day.day, series: "created", x: cx, y: cy })}
+                onClick={() => choosePoint(day.day, "created", cx, cy)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    choosePoint(day.day, "created", cx, cy);
+                  }
+                }}
+                style={{ cursor: "pointer", outline: "none" }}
+              />
+              <circle data-chart-dot cx={cx} cy={cy} r="3" fill="#0ea5e9"
+                stroke="#fff" strokeWidth="1.5" pointerEvents="none" />
+            </g>
+          );
+        })}
+        {points.resolved.map(([cx, cy], i) => {
+          const day = trend[i];
+          return (
+            <g key={\`resolved-\${day.day}\`}>
+              <circle
+                cx={cx} cy={cy} r="10" fill="transparent" role="button" tabIndex="0"
+                aria-label={\`\${day.resolved} reports resolved on \${dayLabel(day.day)}. Show report details.\`}
+                onMouseEnter={() => setActivePoint({ day: day.day, series: "resolved", x: cx, y: cy })}
+                onFocus={() => setActivePoint({ day: day.day, series: "resolved", x: cx, y: cy })}
+                onClick={() => choosePoint(day.day, "resolved", cx, cy)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    choosePoint(day.day, "resolved", cx, cy);
+                  }
+                }}
+                style={{ cursor: "pointer", outline: "none" }}
+              />
+              <circle data-chart-dot cx={cx} cy={cy} r="3" fill="#10b981"
+                stroke="#fff" strokeWidth="1.5" pointerEvents="none" />
+            </g>
+          );
+        })}
 
         {trend.length > 0 && (
           <>
@@ -1153,6 +1238,69 @@ function TrendChart({ trend }) {
           </>
         )}
       </svg>
+
+      {activePoint && activeDay && (
+        <div
+          className="absolute z-20 w-[min(290px,calc(100vw-3.5rem))] rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+          style={{
+            left: \`\${(activePoint.x / W) * 100}%\`,
+            top: \`\${(activePoint.y / H) * 100}%\`,
+            transform: "translate(-50%, calc(-100% - 12px))",
+          }}
+          onMouseEnter={() => {}}
+        >
+          <div className="mb-2 flex items-start justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                {activePoint.series === "created" ? "Reports created" : "Reports resolved"}
+              </p>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                {dayLabel(activeDay.day)} · {activeReports.length} {activeReports.length === 1 ? "report" : "reports"}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActivePoint(null)}
+              className="rounded-md px-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+              aria-label="Close report details"
+            >
+              ×
+            </button>
+          </div>
+          {activeReports.length === 0 ? (
+            <p className="text-xs text-slate-500 dark:text-slate-400">No reports for this point.</p>
+          ) : (
+            <div className="max-h-64 space-y-2 overflow-y-auto">
+              {activeReports.map((report) => (
+                <Link
+                  key={report.id}
+                  href={\`/reports/\${report.id}\`}
+                  className="flex gap-2 rounded-lg p-1.5 no-underline transition hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  {report.image_url ? (
+                    <img src={report.image_url} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" />
+                  ) : (
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[10px] text-slate-400 dark:bg-slate-800">
+                      No image
+                    </div>
+                  )}
+                  <span className="min-w-0">
+                    <span className="block truncate text-xs font-semibold text-slate-900 dark:text-white">
+                      {report.title}
+                    </span>
+                    <span className="mt-0.5 line-clamp-2 block text-[11px] leading-snug text-slate-600 dark:text-slate-300">
+                      {report.description}
+                    </span>
+                    <span className="mt-1 block truncate text-[10px] text-slate-500 dark:text-slate-400">
+                      {report.address || "Location not provided"} · {report.reporter_name || "Unknown reporter"}
+                    </span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
