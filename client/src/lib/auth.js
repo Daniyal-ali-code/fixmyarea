@@ -74,10 +74,10 @@ export async function getUserFromRequest(request) {
   }
   try {
     const { rows } = await query(
-      'SELECT id, role FROM users WHERE id = $1',
+      'SELECT id, role, is_active FROM users WHERE id = $1',
       [payload.userId]
     );
-    if (rows.length === 0) return null;
+    if (rows.length === 0 || rows[0].is_active !== true) return null;
     return { id: rows[0].id, role: rows[0].role };
   } catch {
     return null;
