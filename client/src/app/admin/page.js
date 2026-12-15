@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import Modal from "@/components/Modal";
@@ -74,6 +74,7 @@ function ageLabel(dateStr) {
 
 export default function AdminPage() {
   const router = useRouter();
+  const pathname = usePathname();
   const { user, loading: authLoading } = useAuth();
 
   const [reports, setReports] = useState([]);
@@ -84,6 +85,10 @@ export default function AdminPage() {
   const [busyId, setBusyId] = useState(null);
 
   const [activeTab, setActiveTab] = useState("overview");
+
+  useEffect(() => {
+    setActiveTab(pathname === "/admin/reports" ? "reports" : "overview");
+  }, [pathname]);
   const [sortStack, setSortStack] = useState([{ key: "created_at", dir: "desc" }]);
 
   const [resolveTarget, setResolveTarget] = useState(null);
