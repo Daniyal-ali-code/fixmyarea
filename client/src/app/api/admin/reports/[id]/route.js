@@ -27,7 +27,7 @@ export async function DELETE(request, { params }) {
     }
 
     const files = await query(
-      `SELECT resolution_image_url AS url FROM reports WHERE id = $1
+      `SELECT resolution_image_url FROM reports WHERE id = $1
        UNION ALL
        SELECT url FROM report_images WHERE report_id = $1`,
       [reportId]
