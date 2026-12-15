@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { query, logDbError } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 import { parsePagination } from '@/lib/http';
+import { PRIORITY_LABEL_SQL, PRIORITY_RANK_SQL } from '@/lib/priority-label';
 
 export async function GET(request) {
   try {
@@ -24,6 +25,8 @@ export async function GET(request) {
         `SELECT
            r.id, r.title, r.description, r.address, r.latitude, r.longitude,
            r.severity, r.status, r.priority_score, r.created_at, r.updated_at,
+           ${PRIORITY_LABEL_SQL} AS priority_label,
+           ${PRIORITY_RANK_SQL} AS priority_rank,
            r.category_id, c.name AS category_name,
            u.id AS user_id, u.name AS reporter_name, u.email AS reporter_email,
            (SELECT ri.url FROM report_images ri
