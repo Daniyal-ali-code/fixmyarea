@@ -7,6 +7,14 @@
 // 10 minutes, and allow at most 5 verify attempts.
 import crypto from 'crypto';
 
+function getOtpHashSecret() {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error('JWT_SECRET must be configured before hashing password-reset codes');
+  }
+  return secret;
+}
+
 export const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
 export const OTP_MAX_ATTEMPTS = 5;
 export const OTP_RESEND_COOLDOWN_MS = 60 * 1000; // 60 seconds
@@ -20,10 +28,11 @@ export function generateOtp() {
   return { otp, otpHash: hashOtp(otp) };
 }
 
-// SHA-256 hex digest of a raw code. Deterministic, so a presented
-// code can be looked up by its hash.
+// Keyed HMAC prevents a database-only leak from enabling a fast offline
+// brute-force of the 6-digit code space. JWT_SECRET is server-only and
+// already required by the authentication system.
 export function hashOtp(otp) {
-  return crypto.createHash('sha256').update(otp).digest('hex');
+  return crypto.createHmac('sha256', getOtpHashSecret()).update(otp).digest('hex');
 }
 
 // Constant-time comparison of two hex digests. Returns false when
@@ -33,6 +42,14 @@ export function hashesEqual(a, b) {
   const bufB = Buffer.from(b || '', 'utf8');
   if (bufA.length !== bufB.length) return false;
   return crypto.timingSafeEqual(bufA, bufB);
+}
+
+// Accept the legacy unkeyed digest only during the 10-minute OTP TTL
+// after deployment, so codes already emailed before the HMAC upgrade remain usable.
+export function verifyOtpHash(storedHash, otp) {
+  const keyed = hashOtp(otp);
+  const legacy = crypto.createHash('sha256').update(otp).digest('hex');
+  return hashesEqual(storedHash, keyed) || hashesEqual(storedHash, legacy);
 }
 
 // A code is exactly 6 digits. Malformed input cannot match a stored
