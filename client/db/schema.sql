@@ -30,10 +30,12 @@ CREATE TABLE IF NOT EXISTS users (
   email         VARCHAR(150) UNIQUE NOT NULL,
   password_hash TEXT NOT NULL,
   role          VARCHAR(10) DEFAULT 'user' CHECK (role IN ('user', 'admin')),
+  is_active     BOOLEAN NOT NULL DEFAULT TRUE,
   created_at    TIMESTAMPTZ DEFAULT NOW()
 );
 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(10) DEFAULT 'user';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
 
 -- Email must be unique (registration relies on it). Added only if
