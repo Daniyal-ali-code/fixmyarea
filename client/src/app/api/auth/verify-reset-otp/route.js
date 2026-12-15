@@ -2,8 +2,7 @@ import { NextResponse } from 'next/server';
 import { query, withTransaction, logDbError } from '@/lib/db';
 import { parseJsonBody } from '@/lib/http';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
-import { hashOtp,
-  hashesEqual,
+import { verifyOtpHash,
   isWellFormedOtp,
   OTP_MAX_ATTEMPTS,
 } from '@/lib/otp';
@@ -77,7 +76,7 @@ export async function POST(request) {
       if (new Date(code.expires_at) <= new Date() || code.attempts >= OTP_MAX_ATTEMPTS) {
         return false;
       }
-      if (!hashesEqual(code.otp_hash, hashOtp(otp))) {
+      if (!verifyOtpHash(code.otp_hash, otp)) {
         await client.query(
           'UPDATE password_reset_otps SET attempts = attempts + 1 WHERE id = $1',
           [code.id]
