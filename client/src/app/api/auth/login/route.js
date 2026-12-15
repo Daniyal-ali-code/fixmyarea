@@ -42,7 +42,7 @@ export async function POST(request) {
     }
 
     const { rows } = await query(
-      'SELECT id, name, email, password_hash, role FROM users WHERE email = $1',
+      'SELECT id, name, email, password_hash, role, is_active FROM users WHERE email = $1',
       [email]
     );
 
@@ -59,7 +59,14 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
     }
 
-    const { password_hash, ...safeUser } = user;
+    if (user.is_active !== true) {
+      return NextResponse.json(
+        { error: 'This account has been deactivated. Contact an administrator.' },
+        { status: 403 }
+      );
+    }
+
+    const { password_hash, is_active, ...safeUser } = user;
 
     return jsonWithAuthCookie({ user: safeUser }, safeUser);
   } catch (err) {
