@@ -4,7 +4,34 @@ import pg from 'pg';
 import bcrypt from 'bcrypt';
 
 const { Pool } = pg;
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const databaseUrl = process.env.DATABASE_URL;
+
+if (!databaseUrl) {
+  console.error('DATABASE_URL is required.');
+  process.exit(1);
+}
+
+let database;
+try {
+  database = new URL(databaseUrl);
+} catch {
+  console.error('DATABASE_URL is invalid.');
+  process.exit(1);
+}
+
+const databaseName = decodeURIComponent(database.pathname.slice(1)).toLowerCase();
+const isLocalHost = ['localhost', '127.0.0.1', '::1'].includes(database.hostname);
+const isDemoDatabase = /demo|test|local/.test(databaseName);
+
+if (process.env.ALLOW_DEMO_SEED !== 'true' || !isLocalHost || !isDemoDatabase) {
+  console.error(
+    'Refusing to seed: this script deletes all reports and recreates demo data. ' +
+    'Use a local database named with demo, test, or local, and set ALLOW_DEMO_SEED=true.'
+  );
+  process.exit(1);
+}
+
+const pool = new Pool({ connectionString: databaseUrl });
 
 async function main() {
   const hash = await bcrypt.hash('demo1234', 10);
