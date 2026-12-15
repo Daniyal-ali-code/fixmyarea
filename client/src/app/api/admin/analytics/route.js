@@ -14,7 +14,7 @@ export async function GET(request) {
       return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
     }
 
-    const [summary, byCategory, perDay, oldestPending, topReporters, severity] =
+    const [summary, byCategory, reportEvents, oldestPending, topReporters, severity] =
       await Promise.all([
         query(
           `SELECT
@@ -37,13 +37,17 @@ export async function GET(request) {
            ORDER BY total DESC`
         ),
         query(
-          `SELECT DATE_TRUNC('day', created_at)::date AS day,
-                  COUNT(*)::int AS created,
-                  COUNT(*) FILTER (WHERE status = 'resolved')::int AS resolved
-           FROM reports
-           WHERE created_at >= NOW() - INTERVAL '14 days'
-           GROUP BY day
-           ORDER BY day`
+          `SELECT r.id, r.title, r.description, r.address, r.status,
+                  r.created_at, r.resolved_at,
+                  c.name AS category_name, u.name AS reporter_name,
+                  (SELECT ri.url FROM report_images ri
+                   WHERE ri.report_id = r.id ORDER BY ri.id LIMIT 1) AS image_url
+           FROM reports r
+           JOIN categories c ON c.id = r.category_id
+           JOIN users u ON u.id = r.user_id
+           WHERE r.created_at >= NOW() - INTERVAL '14 days'
+              OR r.resolved_at >= NOW() - INTERVAL '14 days'
+           ORDER BY r.created_at DESC`
         ),
         query(
           `SELECT r.id, r.title, r.status, r.severity, r.created_at,
@@ -72,9 +76,6 @@ export async function GET(request) {
       ]);
 
     const s = summary.rows[0];
-    const countsByDay = new Map(
-      perDay.rows.map((r) => [new Date(r.day).toISOString().slice(0, 10), r])
-    );
     const trend = [];
     const today = new Date();
     today.setUTCHours(0, 0, 0, 0);
@@ -82,8 +83,19 @@ export async function GET(request) {
       const d = new Date(today);
       d.setUTCDate(d.getUTCDate() - i);
       const day = d.toISOString().slice(0, 10);
-      const row = countsByDay.get(day);
-      trend.push({ day, created: row?.created ?? 0, resolved: row?.resolved ?? 0 });
+      const createdReports = reportEvents.rows.filter(
+        (r) => new Date(r.created_at).toISOString().slice(0, 10) === day
+      );
+      const resolvedReports = reportEvents.rows.filter(
+        (r) => r.resolved_at && new Date(r.resolved_at).toISOString().slice(0, 10) === day
+      );
+      trend.push({
+        day,
+        created: createdReports.length,
+        resolved: resolvedReports.length,
+        created_reports: createdReports,
+        resolved_reports: resolvedReports,
+      });
     }
 
     return NextResponse.json({
