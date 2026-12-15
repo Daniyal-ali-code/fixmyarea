@@ -78,12 +78,6 @@ export async function PATCH(request, { params }) {
     let resolutionImageUrl = null;
 
     if (status === 'resolved') {
-      if (!resolutionNote || resolutionNote.length < 5) {
-        return NextResponse.json(
-          { error: 'resolution_note (min 5 chars) is required to mark as resolved' },
-          { status: 400 }
-        );
-      }
       if (!resolutionImageFile || typeof resolutionImageFile === 'string') {
         return NextResponse.json(
           { error: 'resolution_image is required to mark as resolved' },
@@ -140,7 +134,7 @@ export async function PATCH(request, { params }) {
                 updated_at = NOW()
             WHERE id = $5 AND status = $6
             RETURNING *`;
-          updateParams = [status, resolutionImageUrl, resolutionNote, user.id, reportId, oldStatus];
+          updateParams = [status, resolutionImageUrl, resolutionNote || null, user.id, reportId, oldStatus];
         } else {
           // Leaving 'resolved' clears the stale resolution data.
           updateSql = `UPDATE reports
@@ -171,7 +165,7 @@ export async function PATCH(request, { params }) {
              (actor_id, action, entity_type, entity_id, entity_label, details)
            VALUES ($1, 'report_status_changed', 'report', $2, $3, $4::jsonb)`,
           [user.id, reportId, existing.rows[0].title,
-            JSON.stringify({ old_status: oldStatus, new_status: status, note: resolutionNote })]
+            JSON.stringify({ old_status: oldStatus, new_status: status, note: resolutionNote || null })]
         );
 
         await notify(client, {
