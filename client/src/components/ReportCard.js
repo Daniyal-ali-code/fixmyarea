@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { StatusBadge, PinIcon, HeartIcon, ChatIcon } from "@/components/ui";
 import ReportCardImage from "@/components/ReportCardImage";
+import { getPriorityLabel } from "@/lib/priority-label";
 
 const CATEGORY_GRADIENTS = {
   Road: "from-sky-400/70 to-blue-600/70",
@@ -43,6 +44,7 @@ function timeAgo(dateStr) {
 // safe to render by the dozen without scroll cost.
 export default function ReportCard({ report }) {
   const gradient = CATEGORY_GRADIENTS[report.category_name] || CATEGORY_GRADIENTS.Other;
+  const priorityLabel = report.priority_label || getPriorityLabel(report.severity);
 
   return (
     <Link
@@ -106,15 +108,15 @@ export default function ReportCard({ report }) {
             <SeverityDots severity={report.severity} />
             <span
               className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                report.priority_label === "High"
+                priorityLabel === "High"
                   ? "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
-                  : report.priority_label === "Medium"
+                  : priorityLabel === "Medium"
                     ? "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
                     : "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
               }`}
-              title={`Priority: ${report.priority_label}. Based on reported severity.`}
+              title={`Priority: ${priorityLabel}. Based on reported severity.`}
             >
-              {report.priority_label || "Low"} priority
+              {priorityLabel} priority
             </span>
           </span>
           {report.address && (
