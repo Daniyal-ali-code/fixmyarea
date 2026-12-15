@@ -99,7 +99,7 @@ export default function AdminPage() {
   useEffect(() => {
     setActiveTab(pathname === "/admin/reports" ? "reports" : "overview");
   }, [pathname]);
-  const [sortStack, setSortStack] = useState([{ key: "created_at", dir: "desc" }]);
+  const [sortStack, setSortStack] = useState([{ key: "priority_rank", dir: "desc" }]);
 
   const [resolveTarget, setResolveTarget] = useState(null);
   const [resolutionNote, setResolutionNote] = useState("");
