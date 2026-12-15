@@ -429,6 +429,7 @@ export default function AdminPage() {
     { id: "overview", label: "Overview" },
     { id: "reports", label: "Reports", count: reports.length },
     { id: "insights", label: "Insights" },
+    { id: "maps", label: "Maps" },
   ];
 
   return (
@@ -565,6 +566,23 @@ export default function AdminPage() {
                   </Reveal>
                 </div>
 
+
+              </>
+            ) : (
+              <div className={`${cardClass} p-8 text-center`}>
+                <p className="text-sm text-slate-600 dark:text-slate-300">
+                  Analytics unavailable right now. Report management is on the
+                  Reports tab.
+                </p>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* ---------- Maps ---------- */}
+        {activeTab === "maps" && (
+          <section aria-label="Report locations">
+            <h2 className={`${h2Class} mb-3`}>Report locations</h2>
                 <Reveal delay={160} className="mt-3">
                   <div className={`${cardClass} p-4`}>
                     <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
@@ -600,15 +618,6 @@ export default function AdminPage() {
                     )}
                   </div>
                 </Reveal>
-              </>
-            ) : (
-              <div className={`${cardClass} p-8 text-center`}>
-                <p className="text-sm text-slate-600 dark:text-slate-300">
-                  Analytics unavailable right now. Report management is on the
-                  Reports tab.
-                </p>
-              </div>
-            )}
           </section>
         )}
 
