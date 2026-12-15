@@ -102,7 +102,21 @@ export default function ReportCard({ report }) {
         </div>
 
         <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-900/5 dark:border-white/[0.07] pt-2.5">
-          <SeverityDots severity={report.severity} />
+          <span className="flex items-center gap-2">
+            <SeverityDots severity={report.severity} />
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                report.priority_label === "High"
+                  ? "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
+                  : report.priority_label === "Medium"
+                    ? "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
+                    : "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+              }`}
+              title={`Priority: ${report.priority_label}. Based on reported severity.`}
+            >
+              {report.priority_label || "Low"} priority
+            </span>
+          </span>
           {report.address && (
             <span className="flex min-w-0 items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
               <PinIcon className="w-3 h-3 shrink-0 text-orange-500" />
