@@ -14,9 +14,13 @@ setInterval(() => {
 }, 60 * 1000).unref?.();
 
 export function getClientIp(request) {
+  // Prefer the platform-provided client IP header. x-forwarded-for can
+  // contain values supplied by the original client before proxy hops.
+  const realIp = request.headers.get('x-real-ip');
+  if (realIp) return realIp.trim();
   const forwarded = request.headers.get('x-forwarded-for');
   if (forwarded) return forwarded.split(',')[0].trim();
-  return request.headers.get('x-real-ip') || 'unknown';
+  return 'unknown';
 }
 
 // Returns null when the request is allowed, or { retryAfterSeconds }
