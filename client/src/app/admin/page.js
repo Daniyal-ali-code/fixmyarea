@@ -54,7 +54,7 @@ const SORT_COLUMNS = [
   { key: "reporter_name", label: "Reporter", get: (r) => (r.reporter_name || "").toLowerCase() },
   { key: "severity", label: "Severity", get: (r) => r.severity },
   { key: "support_count", label: "Support", get: (r) => r.support_count },
-  { key: "priority_score", label: "Priority", get: (r) => Number(r.priority_score) },
+  { key: "priority_rank", label: "Priority", get: (r) => Number(r.priority_rank) },
   { key: "status", label: "Status", get: (r) => STATUS_OPTIONS.indexOf(r.status) },
 ];
 
@@ -1007,11 +1007,17 @@ function ReportRow({ report: r, busy, onStatus, onDelete }) {
               <HeartIcon className="w-3.5 h-3.5 text-rose-500" filled={r.support_count > 0} />
               {r.support_count ?? 0}
             </span>
-            <span>
-              Priority{" "}
-              <span className="font-medium text-slate-900 dark:text-white">
-                {Number(r.priority_score).toFixed(1)}
-              </span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                r.priority_label === "High"
+                  ? "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
+                  : r.priority_label === "Medium"
+                    ? "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
+                    : "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+              }`}
+              title={`Priority: ${r.priority_label}. Based on reported severity.`}
+            >
+              {r.priority_label} priority
             </span>
           </div>
         </div>
