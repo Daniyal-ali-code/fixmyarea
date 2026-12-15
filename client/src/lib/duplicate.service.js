@@ -19,11 +19,11 @@ export function haversine(lat1, lon1, lat2, lon2) {
 // Token-overlap similarity (Jaccard index)
 export function textSimilarity(a, b) {
   const tokens = (s) =>
-    new Set((s || '').toLowerCase().match(/[a-z0-9]+/g) || []);
+    new Set((s || '').normalize('NFKC').toLowerCase().match(/[\\p{L}\\p{N}]+/gu) || []);
   const A = tokens(a);
   const B = tokens(b);
-  // An empty token set (e.g. non-Latin text) must never match: two empty
-  // sets are not "identical" reports.
+  // Empty token sets must never match: two empty sets are not
+  // "identical" reports. Unicode letters and digits are supported.
   if (A.size === 0 || B.size === 0) return 0;
   const intersection = [...A].filter((t) => B.has(t)).length;
   const union = new Set([...A, ...B]).size;
