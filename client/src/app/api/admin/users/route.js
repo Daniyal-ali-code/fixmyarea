@@ -22,7 +22,7 @@ export async function GET(request) {
     const [usersResult, countResult] = await Promise.all([
       query(
         `SELECT
-           u.id, u.name, u.email, u.role, u.created_at,
+           u.id, u.name, u.email, u.role, u.is_active, u.created_at,
            COUNT(r.id)::int AS report_count
          FROM users u
          LEFT JOIN reports r ON r.user_id = u.id
