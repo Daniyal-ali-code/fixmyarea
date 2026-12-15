@@ -45,7 +45,7 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Invalid email' }, { status: 400 });
     }
     // bcrypt truncates past 72 bytes, so cap the password there.
-    if (password.length < 8 || password.length > 72) {
+    if (password.length < 8 || Buffer.byteLength(password, 'utf8') > 72) {
       return NextResponse.json(
         { error: 'Password must be between 8 and 72 characters' },
         { status: 400 }
