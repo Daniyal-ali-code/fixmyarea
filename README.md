@@ -265,7 +265,7 @@ Protected endpoints require the appropriate authenticated user or administrator 
 
 ### Prerequisites
 
-- Node.js 20 or newer.
+- Node.js 20.9 or newer (required by Next.js 16).
 - pnpm.
 - PostgreSQL (the deployed application uses Supabase PostgreSQL).
 - Git.
@@ -331,11 +331,13 @@ pnpm build
 pnpm start
 ```
 
-Run ESLint with:
+Run ESLint separately with:
 
 ```bash
 pnpm lint
 ```
+
+Next.js 16 does not run ESLint automatically during `next build`, so run this command as a separate verification step.
 
 ## Environment configuration
 
