@@ -104,8 +104,13 @@ export default function ReportsMap({ reports = [], heightClass = "map-reports" }
                       <span>{r.category_name}</span>
                     </p>
                     {r.address && (
-                      <p className="m-0 mb-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                      <p className="m-0 mb-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                         {r.address}
+                      </p>
+                    )}
+                    {r.reporter_name && (
+                      <p className="m-0 mb-2 text-[11px] text-slate-500 dark:text-slate-400">
+                        Reported by {r.reporter_name}
                       </p>
                     )}
                     <Link
