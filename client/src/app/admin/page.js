@@ -1428,8 +1428,8 @@ function TrendChart({ trend }) {
             <span
               aria-hidden="true"
               className={popupPosition.arrowDirection === "bottom"
-                ? "absolute -bottom-2 h-0 w-0 border-x-[9px] border-t-[9px] border-x-transparent border-t-white"
-                : "absolute -top-2 h-0 w-0 border-x-[9px] border-b-[9px] border-x-transparent border-b-white"}
+                ? "absolute -bottom-2 h-0 w-0 border-x-[9px] border-t-[9px] border-x-transparent border-t-white dark:border-t-slate-900"
+                : "absolute -top-2 h-0 w-0 border-x-[9px] border-b-[9px] border-x-transparent border-b-white dark:border-b-slate-900"}
               style={{ left: popupPosition.arrowLeft }}
             />
           )}
