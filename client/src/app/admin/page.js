@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import { useAuth } from "@/components/AuthProvider";
 import Modal from "@/components/Modal";
@@ -1144,6 +1145,7 @@ const CHART_PAD = { top: 14, right: 14, bottom: 28, left: 30 };
 function TrendChart({ trend }) {
   const ref = useRef(null);
   const [activePoint, setActivePoint] = useState(null);
+  const [popupPosition, setPopupPosition] = useState(null);
   const W = CHART_W;
   const H = CHART_H;
   const PAD = CHART_PAD;
@@ -1221,6 +1223,47 @@ function TrendChart({ trend }) {
   const activeReports = activeDay
     ? activeDay[`${activePoint.series}_reports`] || []
     : [];
+
+  useEffect(() => {
+    if (!activePoint) {
+      setPopupPosition(null);
+      return;
+    }
+
+    function positionPopup() {
+      const svg = ref.current?.querySelector("svg");
+      if (!svg) return;
+
+      if (window.innerWidth < 768) {
+        setPopupPosition({
+          left: "50%",
+          top: "50%",
+          transform: "translate(-50%, -50%)",
+        });
+        return;
+      }
+
+      const rect = svg.getBoundingClientRect();
+      const anchorX = rect.left + (activePoint.x / W) * rect.width;
+      const anchorY = rect.top + (activePoint.y / H) * rect.height;
+      const left = Math.max(164, Math.min(anchorX, window.innerWidth - 164));
+      const top = Math.max(340, anchorY - 14);
+
+      setPopupPosition({
+        left: `${left}px`,
+        top: `${top}px`,
+        transform: "translate(-50%, -100%)",
+      });
+    }
+
+    positionPopup();
+    window.addEventListener("resize", positionPopup);
+    window.addEventListener("scroll", positionPopup, true);
+    return () => {
+      window.removeEventListener("resize", positionPopup);
+      window.removeEventListener("scroll", positionPopup, true);
+    };
+  }, [activePoint, activeDay, W, H]);
 
   return (
     <div
@@ -1333,15 +1376,20 @@ function TrendChart({ trend }) {
         )}
       </svg>
 
-      {activePoint && activeDay && (
-        <div
-          className="absolute z-20 w-[min(290px,calc(100vw-3.5rem))] rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900"
-          style={{
-            left: `${(activePoint.x / W) * 100}%`,
-            top: `${(activePoint.y / H) * 100}%`,
-            transform: "translate(-50%, calc(-100% - 12px))",
-          }}
-        >
+      {activePoint && activeDay && popupPosition && typeof document !== "undefined" && createPortal(
+        <>
+          <div
+            className="fixed inset-0 z-[999] bg-black/40 md:bg-transparent"
+            onClick={() => setActivePoint(null)}
+            aria-hidden="true"
+          />
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${activePoint.series === "created" ? "Reports created" : "Reports resolved"} on ${dayLabel(activeDay.day)}`}
+            className="fixed z-[1000] w-[min(420px,calc(100vw-2rem))] max-h-[min(75vh,560px)] overflow-hidden rounded-xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+            style={popupPosition}
+          >
           <div className="mb-2 flex items-start justify-between gap-2">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
@@ -1392,8 +1440,10 @@ function TrendChart({ trend }) {
               ))}
             </div>
           )}
-        </div>
-      )}
+          </section>
+        </>,
+        document.body
+      )}}
     </div>
   );
 }
