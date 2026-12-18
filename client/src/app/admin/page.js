@@ -1293,8 +1293,10 @@ function TrendChart({ trend }) {
       top: `${top}px`,
       transform: placeAbove ? "translate(-50%, -100%)" : "translate(-50%, 0)",
       maxHeight: `${availableHeight}px`,
+      arrowLeft: `${Math.max(14, Math.min(anchorX - (left - popupRect.width / 2), popupRect.width - 14))}px`,
+      arrowDirection: placeAbove ? "bottom" : "top",
     });
-  }, [activePoint, popupPosition, activeReports.length, W, H]);
+  }, [activePoint, popupPosition?.left, popupPosition?.top, popupPosition?.transform, activeReports.length, W, H]);
 
   return (
     <div
@@ -1419,9 +1421,18 @@ function TrendChart({ trend }) {
             aria-modal="true"
             aria-label={`${activePoint.series === "created" ? "Reports created" : "Reports resolved"} on ${dayLabel(activeDay.day)}`}
             ref={popupRef}
-            className="fixed z-[1000] w-[min(420px,calc(100vw-2rem))] max-h-[min(75vh,560px)] overflow-hidden rounded-xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+            className="fixed z-[1000] w-[min(420px,calc(100vw-2rem))] max-h-[min(75vh,560px)] rounded-xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
             style={popupPosition}
           >
+          {window.innerWidth < 768 && (
+            <span
+              aria-hidden="true"
+              className={popupPosition.arrowDirection === "bottom"
+                ? "absolute -bottom-2 h-0 w-0 border-x-[9px] border-t-[9px] border-x-transparent border-t-white"
+                : "absolute -top-2 h-0 w-0 border-x-[9px] border-b-[9px] border-x-transparent border-b-white"}
+              style={{ left: popupPosition.arrowLeft }}
+            />
+          )}
           <div className="mb-2 flex items-start justify-between gap-2">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
