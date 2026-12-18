@@ -1233,17 +1233,23 @@ function TrendChart({ trend }) {
 
     function positionPopup() {
       const svg = ref.current?.querySelector("svg");
-      if (!svg) return;
+      const matrix = svg?.getScreenCTM();
+      if (!svg || !matrix) return;
 
-      const rect = svg.getBoundingClientRect();
-      const anchorX = rect.left + (activePoint.x / W) * rect.width;
-      const anchorY = rect.top + (activePoint.y / H) * rect.height;
+      // Convert the selected SVG data point to its real on-screen position.
+      // This remains accurate when the chart is scaled to the mobile viewport.
+      const svgPoint = svg.createSVGPoint();
+      svgPoint.x = activePoint.x;
+      svgPoint.y = activePoint.y;
+      const anchor = svgPoint.matrixTransform(matrix);
+      const anchorX = anchor.x;
+      const anchorY = anchor.y;
 
       if (window.innerWidth < 768) {
         setPopupPosition({
-          left: `${anchorX}px`,
-          top: `${anchorY - 14}px`,
-          transform: "translate(-50%, -100%)",
+          left: "12px",
+          top: `${anchorY - 12}px`,
+          transform: "translate(0, -100%)",
         });
         return;
       }
@@ -1275,25 +1281,43 @@ function TrendChart({ trend }) {
     const svg = ref.current?.querySelector("svg");
     if (!popup || !svg) return;
 
-    const chartRect = svg.getBoundingClientRect();
-    const anchorX = chartRect.left + (activePoint.x / W) * chartRect.width;
-    const anchorY = chartRect.top + (activePoint.y / H) * chartRect.height;
+    const matrix = svg.getScreenCTM();
+    if (!matrix) return;
+
+    const svgPoint = svg.createSVGPoint();
+    svgPoint.x = activePoint.x;
+    svgPoint.y = activePoint.y;
+    const anchor = svgPoint.matrixTransform(matrix);
+    const anchorX = anchor.x;
+    const anchorY = anchor.y;
     const popupRect = popup.getBoundingClientRect();
+    const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+    const viewportHeight = window.innerHeight;
     const margin = 12;
-    const gap = 12;
-    const spaceAbove = anchorY - margin - gap;
-    const spaceBelow = window.innerHeight - anchorY - margin - gap;
-    const placeAbove = spaceAbove >= spaceBelow || spaceAbove >= popupRect.height;
-    const availableHeight = Math.max(120, Math.min(window.innerHeight * 0.75, placeAbove ? spaceAbove : spaceBelow));
-    const left = Math.max(popupRect.width / 2 + margin, Math.min(anchorX, window.innerWidth - popupRect.width / 2 - margin));
+    const gap = 10;
+
+    // Clamp the popup itself to the viewport, then move only the arrow so it
+    // points back to the exact chart point even when the popup is edge-aligned.
+    const left = Math.max(margin, Math.min(
+      anchorX - popupRect.width / 2,
+      viewportWidth - popupRect.width - margin
+    ));
+    const arrowLeft = Math.max(14, Math.min(anchorX - left, popupRect.width - 14));
+    const spaceAbove = Math.max(0, anchorY - margin - gap);
+    const spaceBelow = Math.max(0, viewportHeight - anchorY - margin - gap);
+    const placeAbove = popupRect.height <= spaceAbove || spaceAbove >= spaceBelow;
+    const availableHeight = Math.max(80, Math.min(
+      viewportHeight * 0.75,
+      placeAbove ? spaceAbove : spaceBelow
+    ));
     const top = placeAbove ? anchorY - gap : anchorY + gap;
 
     setPopupPosition({
       left: `${left}px`,
       top: `${top}px`,
-      transform: placeAbove ? "translate(-50%, -100%)" : "translate(-50%, 0)",
+      transform: placeAbove ? "translate(0, -100%)" : "translate(0, 0)",
       maxHeight: `${availableHeight}px`,
-      arrowLeft: `${Math.max(14, Math.min(anchorX - (left - popupRect.width / 2), popupRect.width - 14))}px`,
+      arrowLeft: `${arrowLeft}px`,
       arrowDirection: placeAbove ? "bottom" : "top",
     });
   }, [activePoint, popupPosition?.left, popupPosition?.top, popupPosition?.transform, activeReports.length, W, H]);
@@ -1421,7 +1445,7 @@ function TrendChart({ trend }) {
             aria-modal="true"
             aria-label={`${activePoint.series === "created" ? "Reports created" : "Reports resolved"} on ${dayLabel(activeDay.day)}`}
             ref={popupRef}
-            className="fixed z-[1000] w-[min(420px,calc(100vw-2rem))] max-h-[min(75vh,560px)] rounded-xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+            className="fixed z-[1000] flex w-[min(420px,calc(100vw-24px))] flex-col overflow-visible rounded-xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
             style={popupPosition}
           >
           {window.innerWidth < 768 && (
@@ -1454,7 +1478,7 @@ function TrendChart({ trend }) {
           {activeReports.length === 0 ? (
             <p className="text-xs text-slate-500 dark:text-slate-400">No reports for this point.</p>
           ) : (
-            <div className="max-h-64 space-y-2 overflow-y-auto">
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain">
               {activeReports.map((report) => (
                 <Link
                   key={report.id}
