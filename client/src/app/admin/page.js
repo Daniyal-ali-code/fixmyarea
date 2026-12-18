@@ -1463,7 +1463,7 @@ function TrendChart({ trend }) {
               width="20"
               height="10"
               viewBox="0 0 20 10"
-              className={`pointer-events-none absolute z-10 ${popupPosition.arrowDirection === "bottom" ? "bottom-0" : "top-0 rotate-180"}`}
+              className={`pointer-events-none absolute z-10 ${popupPosition.arrowDirection === "bottom" ? "-bottom-[9px]" : "-top-[9px] rotate-180"}`}
               style={{ left: popupPosition.arrowLeft }}
             >
               <path d="M1 0 L10 9 L19 0 Z" className="fill-white dark:fill-slate-900" />
