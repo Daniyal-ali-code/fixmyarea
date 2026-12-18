@@ -1246,8 +1246,9 @@ function TrendChart({ trend }) {
       const rect = svg.getBoundingClientRect();
       const anchorX = rect.left + (activePoint.x / W) * rect.width;
       const anchorY = rect.top + (activePoint.y / H) * rect.height;
-      const left = Math.max(164, Math.min(anchorX, window.innerWidth - 164));
-      const top = Math.max(340, anchorY - 14);
+      const left = Math.max(220, Math.min(anchorX, window.innerWidth - 220));
+      const maxPopupHeight = Math.min(window.innerHeight * 0.75, 560);
+      const top = Math.max(maxPopupHeight + 20, Math.min(anchorY - 14, window.innerHeight - 20));
 
       setPopupPosition({
         left: `${left}px`,
@@ -1443,7 +1444,7 @@ function TrendChart({ trend }) {
           </section>
         </>,
         document.body
-      )}}
+      )}
     </div>
   );
 }
