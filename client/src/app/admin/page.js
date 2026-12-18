@@ -1246,10 +1246,19 @@ function TrendChart({ trend }) {
       const anchorY = anchor.y;
 
       if (window.innerWidth < 768) {
+        const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+        const popupWidth = Math.min(420, viewportWidth - 24);
+        const popupLeft = 12;
+        const initialArrowLeft = Math.max(10, Math.min(
+          anchorX - popupLeft - 10,
+          popupWidth - 30
+        ));
         setPopupPosition({
-          left: "12px",
+          left: `${popupLeft}px`,
           top: `${anchorY - 12}px`,
           transform: "translate(0, -100%)",
+          arrowLeft: `${initialArrowLeft}px`,
+          arrowDirection: "bottom",
         });
         return;
       }
@@ -1449,13 +1458,17 @@ function TrendChart({ trend }) {
             style={popupPosition}
           >
           {window.innerWidth < 768 && (
-            <span
+            <svg
               aria-hidden="true"
-              className={popupPosition.arrowDirection === "bottom"
-                ? "absolute -bottom-2 h-0 w-0 border-x-[9px] border-t-[9px] border-x-transparent border-t-white dark:border-t-slate-900"
-                : "absolute -top-2 h-0 w-0 border-x-[9px] border-b-[9px] border-x-transparent border-b-white dark:border-b-slate-900"}
+              width="20"
+              height="10"
+              viewBox="0 0 20 10"
+              className={`pointer-events-none absolute z-10 ${popupPosition.arrowDirection === "bottom" ? "bottom-0" : "top-0 rotate-180"}`}
               style={{ left: popupPosition.arrowLeft }}
-            />
+            >
+              <path d="M1 0 L10 9 L19 0 Z" className="fill-white dark:fill-slate-900" />
+              <path d="M1 0 L10 9 L19 0" fill="none" stroke="currentColor" className="text-slate-200 dark:text-slate-700" strokeWidth="1.25" strokeLinejoin="round" />
+            </svg>
           )}
           <div className="mb-2 flex items-start justify-between gap-2">
             <div>
