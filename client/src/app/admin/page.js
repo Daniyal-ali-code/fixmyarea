@@ -1144,6 +1144,7 @@ const CHART_PAD = { top: 14, right: 14, bottom: 28, left: 30 };
 
 function TrendChart({ trend }) {
   const ref = useRef(null);
+  const popupRef = useRef(null);
   const [activePoint, setActivePoint] = useState(null);
   const [popupPosition, setPopupPosition] = useState(null);
   const W = CHART_W;
@@ -1234,18 +1235,19 @@ function TrendChart({ trend }) {
       const svg = ref.current?.querySelector("svg");
       if (!svg) return;
 
+      const rect = svg.getBoundingClientRect();
+      const anchorX = rect.left + (activePoint.x / W) * rect.width;
+      const anchorY = rect.top + (activePoint.y / H) * rect.height;
+
       if (window.innerWidth < 768) {
         setPopupPosition({
-          left: "50%",
-          top: "50%",
-          transform: "translate(-50%, -50%)",
+          left: `${anchorX}px`,
+          top: `${anchorY - 14}px`,
+          transform: "translate(-50%, -100%)",
         });
         return;
       }
 
-      const rect = svg.getBoundingClientRect();
-      const anchorX = rect.left + (activePoint.x / W) * rect.width;
-      const anchorY = rect.top + (activePoint.y / H) * rect.height;
       const left = Math.max(220, Math.min(anchorX, window.innerWidth - 220));
       const maxPopupHeight = Math.min(window.innerHeight * 0.75, 560);
       const top = Math.max(maxPopupHeight + 20, Math.min(anchorY - 14, window.innerHeight - 20));
@@ -1265,6 +1267,34 @@ function TrendChart({ trend }) {
       window.removeEventListener("scroll", positionPopup, true);
     };
   }, [activePoint, activeDay, W, H]);
+
+  useLayoutEffect(() => {
+    if (!activePoint || !popupPosition || window.innerWidth >= 768) return;
+
+    const popup = popupRef.current;
+    const svg = ref.current?.querySelector("svg");
+    if (!popup || !svg) return;
+
+    const chartRect = svg.getBoundingClientRect();
+    const anchorX = chartRect.left + (activePoint.x / W) * chartRect.width;
+    const anchorY = chartRect.top + (activePoint.y / H) * chartRect.height;
+    const popupRect = popup.getBoundingClientRect();
+    const margin = 12;
+    const gap = 12;
+    const spaceAbove = anchorY - margin - gap;
+    const spaceBelow = window.innerHeight - anchorY - margin - gap;
+    const placeAbove = spaceAbove >= spaceBelow || spaceAbove >= popupRect.height;
+    const availableHeight = Math.max(120, Math.min(window.innerHeight * 0.75, placeAbove ? spaceAbove : spaceBelow));
+    const left = Math.max(popupRect.width / 2 + margin, Math.min(anchorX, window.innerWidth - popupRect.width / 2 - margin));
+    const top = placeAbove ? anchorY - gap : anchorY + gap;
+
+    setPopupPosition({
+      left: `${left}px`,
+      top: `${top}px`,
+      transform: placeAbove ? "translate(-50%, -100%)" : "translate(-50%, 0)",
+      maxHeight: `${availableHeight}px`,
+    });
+  }, [activePoint, popupPosition, activeReports.length, W, H]);
 
   return (
     <div
@@ -1388,6 +1418,7 @@ function TrendChart({ trend }) {
             role="dialog"
             aria-modal="true"
             aria-label={`${activePoint.series === "created" ? "Reports created" : "Reports resolved"} on ${dayLabel(activeDay.day)}`}
+            ref={popupRef}
             className="fixed z-[1000] w-[min(420px,calc(100vw-2rem))] max-h-[min(75vh,560px)] overflow-hidden rounded-xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
             style={popupPosition}
           >
