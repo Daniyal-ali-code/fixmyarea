@@ -1302,7 +1302,7 @@ function TrendChart({ trend }) {
       anchorX - popupRect.width / 2,
       viewportWidth - popupRect.width - margin
     ));
-    const arrowLeft = Math.max(14, Math.min(anchorX - left, popupRect.width - 14));
+    const arrowLeft = Math.max(8, Math.min(anchorX - left - 9, popupRect.width - 26));
     const spaceAbove = Math.max(0, anchorY - margin - gap);
     const spaceBelow = Math.max(0, viewportHeight - anchorY - margin - gap);
     const placeAbove = popupRect.height <= spaceAbove || spaceAbove >= spaceBelow;
@@ -1445,7 +1445,7 @@ function TrendChart({ trend }) {
             aria-modal="true"
             aria-label={`${activePoint.series === "created" ? "Reports created" : "Reports resolved"} on ${dayLabel(activeDay.day)}`}
             ref={popupRef}
-            className="fixed z-[1000] flex w-[min(420px,calc(100vw-24px))] flex-col overflow-visible rounded-xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+            className="fixed z-[1000] flex w-[min(420px,calc(100vw-24px))] max-h-[min(75vh,560px)] flex-col overflow-visible rounded-xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
             style={popupPosition}
           >
           {window.innerWidth < 768 && (
