@@ -91,12 +91,6 @@ export default function LoginPage() {
 
   async function handlePasskeyLogin() {
     setError("");
-    setFieldErrors({});
-    const normalizedEmail = email.trim().toLowerCase();
-    if (!EMAIL_RE.test(normalizedEmail)) {
-      setFieldErrors({ email: "Enter your account email to use a passkey." });
-      return;
-    }
     if (!window.isSecureContext || !window.PublicKeyCredential) {
       setError("Passkey sign-in requires a supported browser and a secure connection (HTTPS).");
       return;
@@ -108,7 +102,7 @@ export default function LoginPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ email: normalizedEmail }),
+        body: JSON.stringify({}),
       });
       const optionsData = await optionsResponse.json();
       if (!optionsResponse.ok) throw new Error(optionsData.error || "Could not start passkey sign-in.");
@@ -242,7 +236,7 @@ export default function LoginPage() {
           <button
             type="button"
             onClick={handlePasskeyLogin}
-            disabled={passkeySubmitting || submitting || !mounted || !email.trim()}
+            disabled={passkeySubmitting || submitting || !mounted}
             className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/70 px-4 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100 dark:hover:bg-slate-800"
           >
             {passkeySubmitting ? (
@@ -250,7 +244,7 @@ export default function LoginPage() {
             ) : (
               <FingerprintIcon />
             )}
-            {passkeySubmitting ? "Verifying…" : "Sign in with fingerprint or Face ID"}
+            {passkeySubmitting ? "Verifying…" : "Continue with fingerprint or Face ID"}
           </button>
         </form>
 
