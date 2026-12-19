@@ -40,11 +40,12 @@ export async function POST(request) {
     }
 
     const { credential, credentialDeviceType, credentialBackedUp } = verification.registrationInfo;
-    await query(
+    const { rows: inserted } = await query(
       `INSERT INTO passkey_credentials
         (user_id, credential_id, public_key, counter, transports, device_type, backed_up)
        VALUES ($1, $2, $3, $4, $5, $6, $7)
-       ON CONFLICT (credential_id) DO NOTHING`,
+       ON CONFLICT (credential_id) DO NOTHING
+       RETURNING id`,
       [
         user.id,
         credential.id,
@@ -55,6 +56,11 @@ export async function POST(request) {
         Boolean(credentialBackedUp),
       ]
     );
+    if (!inserted.length) {
+      const response = NextResponse.json({ error: 'This passkey is already linked to an account.' }, { status: 409 });
+      response.cookies.set(responseCookie.name, responseCookie.value, responseCookie.options);
+      return response;
+    }
 
     const response = NextResponse.json({ verified: true });
     response.cookies.set(responseCookie.name, responseCookie.value, responseCookie.options);
