@@ -97,6 +97,7 @@ export const REQUIRED_TABLES = [
   'comments',
   'notifications',
   'admin_activity_logs',
+  'passkey_credentials',
 ];
 
 // Probe the database for /api/health. Returns only coarse state:
