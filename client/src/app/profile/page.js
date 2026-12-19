@@ -23,6 +23,7 @@ import {
   h2Class,
   h3Class,
   labelClass,
+  inputClass,
 } from "@/components/ui";
 import { STATUS_LABELS } from "@/lib/status";
 
