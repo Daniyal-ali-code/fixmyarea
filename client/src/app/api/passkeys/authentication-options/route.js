@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { generateAuthenticationOptions } from '@simplewebauthn/server';
 import { query, logDbError } from '@/lib/db';
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import {
   PASSKEY_CHALLENGE_COOKIE,
   passkeyChallengeCookieOptions,
@@ -10,6 +11,8 @@ import {
 
 export async function POST(request) {
   try {
+    const limited = checkRateLimit(`passkey-login:${getClientIp(request)}`, { limit: 5, windowMs: 15 * 60 * 1000 });
+    if (limited) return NextResponse.json({ error: 'Too many passkey attempts. Try again later.' }, { status: 429 });
     const body = await request.json();
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 150) {
