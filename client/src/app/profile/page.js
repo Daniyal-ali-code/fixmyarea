@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { startRegistration } from "@simplewebauthn/browser";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import ReportCard from "@/components/ReportCard";
@@ -75,6 +76,12 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [tab, setTab] = useState("overview");
+  const [passkeys, setPasskeys] = useState([]);
+  const [passkeyLoading, setPasskeyLoading] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [passkeyPassword, setPasskeyPassword] = useState("");
+  const [passkeyMessage, setPasskeyMessage] = useState("");
+  const [passkeyError, setPasskeyError] = useState("");
 
   useEffect(() => {
     if (authLoading) return;
@@ -107,6 +114,95 @@ export default function ProfilePage() {
       cancelled = true;
     };
   }, [user, router]);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    setPasskeyLoading(true);
+    fetch("/api/passkeys", { credentials: "include" })
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Could not load passkeys.");
+        if (!cancelled) setPasskeys(data.passkeys || []);
+      })
+      .catch((err) => {
+        if (!cancelled) setPasskeyError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setPasskeyLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [user]);
+
+  async function addPasskey() {
+    setPasskeyError("");
+    setPasskeyMessage("");
+    if (!passkeyPassword) {
+      setPasskeyError("Enter your current password to confirm this change.");
+      return;
+    }
+    if (!window.isSecureContext || !window.PublicKeyCredential) {
+      setPasskeyError("Passkey setup requires a supported browser and a secure connection (HTTPS).");
+      return;
+    }
+    setPasskeyBusy(true);
+    try {
+      const optionsResponse = await fetch("/api/passkeys/register/options", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ currentPassword: passkeyPassword }),
+      });
+      const optionsData = await optionsResponse.json();
+      if (!optionsResponse.ok) throw new Error(optionsData.error || "Could not start passkey setup.");
+
+      const credential = await startRegistration({ optionsJSON: optionsData.options });
+      const verifyResponse = await fetch("/api/passkeys/register/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(credential),
+      });
+      const result = await verifyResponse.json();
+      if (!verifyResponse.ok) throw new Error(result.error || "Passkey setup failed.");
+
+      setPasskeyPassword("");
+      setPasskeyMessage("Passkey added. You can now use your device authentication to sign in.");
+      const listResponse = await fetch("/api/passkeys", { credentials: "include" });
+      const listData = await listResponse.json();
+      if (listResponse.ok) setPasskeys(listData.passkeys || []);
+    } catch (err) {
+      setPasskeyError(
+        err.name === "NotAllowedError" || err.name === "AbortError"
+          ? "Passkey setup was cancelled or timed out."
+          : err.message || "Passkey setup failed."
+      );
+    } finally {
+      setPasskeyBusy(false);
+    }
+  }
+
+  async function removePasskey(id) {
+    setPasskeyError("");
+    setPasskeyMessage("");
+    setPasskeyBusy(true);
+    try {
+      const res = await fetch("/api/passkeys", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not remove passkey.");
+      setPasskeys((items) => items.filter((item) => item.id !== id));
+      setPasskeyMessage("Passkey removed. You can still sign in with your password.");
+    } catch (err) {
+      setPasskeyError(err.message || "Could not remove passkey.");
+    } finally {
+      setPasskeyBusy(false);
+    }
+  }
 
   if (authLoading || (loading && !profile && !error)) {
     return (
@@ -270,6 +366,79 @@ export default function ProfilePage() {
                 </div>
               </dl>
             </div>
+
+            {/* Optional passwordless sign-in */}
+            <section className={`${cardClass} p-4 mt-3`} aria-labelledby="passkey-heading">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <h2 id="passkey-heading" className={`${h3Class} mb-1`}>Fingerprint & Face ID sign-in</h2>
+                  <p className="text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
+                    Add a passkey to sign in with your device&apos;s fingerprint, face recognition, or screen lock. Your biometric data never leaves your device.
+                  </p>
+                </div>
+                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                  Optional
+                </span>
+              </div>
+
+              {passkeyError && <Alert className="mt-3">{passkeyError}</Alert>}
+              {passkeyMessage && (
+                <p role="status" className="mt-3 rounded-lg bg-emerald-500/10 px-3 py-2 text-[12px] font-medium text-emerald-700 dark:text-emerald-300">
+                  {passkeyMessage}
+                </p>
+              )}
+
+              <div className="mt-3 space-y-2">
+                {passkeyLoading ? (
+                  <p className="text-[12px] text-slate-500 dark:text-slate-400">Loading passkeys…</p>
+                ) : passkeys.length ? (
+                  passkeys.map((item) => (
+                    <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white/40 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-800/40">
+                      <div>
+                        <p className="text-[13px] font-semibold text-slate-900 dark:text-white">This device passkey</p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          Added {new Date(item.created_at).toLocaleDateString()}
+                          {item.backed_up ? " · Synced passkey" : ""}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={passkeyBusy}
+                        onClick={() => removePasskey(item.id)}
+                        className="rounded-lg border border-red-200 px-3 py-1.5 text-[12px] font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/30"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-[12px] text-slate-500 dark:text-slate-400">No passkey is registered for this account.</p>
+                )}
+              </div>
+
+              <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
+                <div>
+                  <label htmlFor="passkey-current-password" className={labelClass}>Confirm your current password to add a passkey</label>
+                  <input
+                    id="passkey-current-password"
+                    type="password"
+                    autoComplete="current-password"
+                    value={passkeyPassword}
+                    onChange={(event) => setPasskeyPassword(event.target.value)}
+                    className={inputClass}
+                    placeholder="Current password"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={addPasskey}
+                  disabled={passkeyBusy || !passkeyPassword}
+                  className={`${btnPrimary} justify-center disabled:cursor-not-allowed disabled:opacity-50`}
+                >
+                  {passkeyBusy ? "Please wait…" : passkeys.length ? "Add another passkey" : "Set up passkey"}
+                </button>
+              </div>
+            </section>
           </div>
         )}
 
