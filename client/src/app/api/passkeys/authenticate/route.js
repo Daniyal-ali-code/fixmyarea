@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { verifyAuthenticationResponse } from '@simplewebauthn/server';
 import { query, logDbError } from '@/lib/db';
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { jsonWithAuthCookie } from '@/lib/auth';
 import {
   PASSKEY_CHALLENGE_COOKIE,
@@ -15,7 +16,12 @@ export async function POST(request) {
     return response;
   };
   try {
+    const limited = checkRateLimit(`passkey-verify:${getClientIp(request)}`, { limit: 5, windowMs: 15 * 60 * 1000 });
+    if (limited) return clearChallenge(NextResponse.json({ error: 'Too many passkey attempts. Try again later.' }, { status: 429 }));
     const body = await request.json();
+    if (!body || typeof body.id !== 'string' || body.id.length > 2048) {
+      return clearChallenge(NextResponse.json({ error: 'Invalid passkey response.' }, { status: 400 }));
+    }
     const token = request.cookies.get(PASSKEY_CHALLENGE_COOKIE)?.value;
     if (!token) return clearChallenge(NextResponse.json({ error: 'Passkey sign-in expired. Try again.' }, { status: 400 }));
 
