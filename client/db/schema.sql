@@ -289,6 +289,25 @@ END $$;
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications (user_id, is_read, created_at DESC);
 
 -- ------------------------------------------------------------
+-- OPTIONAL PASSKEY AUTHENTICATION
+-- Public keys only; biometric templates remain on the user's device.
+-- Also available as the standalone 2026-12-19 migration.
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS passkey_credentials (
+  id BIGSERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  credential_id TEXT NOT NULL UNIQUE,
+  public_key TEXT NOT NULL,
+  counter BIGINT NOT NULL DEFAULT 0,
+  transports TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  device_type VARCHAR(30),
+  backed_up BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_passkey_credentials_user
+  ON passkey_credentials (user_id, created_at DESC);
+
+-- ------------------------------------------------------------
 -- ROW LEVEL SECURITY: lock the PostgREST/anon surface.
 -- The app connects directly as the table owner via DATABASE_URL,
 -- which bypasses RLS, so no policies are needed for the app.
@@ -305,6 +324,7 @@ ALTER TABLE password_reset_otps ENABLE ROW LEVEL SECURITY;
 ALTER TABLE comments            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notifications       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE admin_activity_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE passkey_credentials  ENABLE ROW LEVEL SECURITY;
 
 -- ------------------------------------------------------------
 -- VERIFICATION (prints what exists after the run)
@@ -314,7 +334,7 @@ FROM information_schema.tables
 WHERE table_schema = 'public'
   AND table_name IN ('users', 'categories', 'reports', 'report_images',
                      'supports', 'status_history', 'password_reset_otps',
-                     'comments', 'notifications', 'admin_activity_logs')
+                     'comments', 'notifications', 'admin_activity_logs', 'passkey_credentials')
 ORDER BY table_name;
 
 SELECT COUNT(*) AS category_count FROM categories;
