@@ -39,7 +39,7 @@ export async function POST(request) {
       return clearChallenge(NextResponse.json({ error: 'Passkey sign-in failed. Use your password instead.' }, { status: 401 }));
     }
 
-    const expectedChallenge = readPasskeyChallenge(token, 'authenticate', stored.user_id);
+    const expectedChallenge = readPasskeyChallenge(token, 'authenticate');
     if (!expectedChallenge) {
       return clearChallenge(NextResponse.json({ error: 'Passkey sign-in expired. Try again.' }, { status: 400 }));
     }
@@ -56,7 +56,7 @@ export async function POST(request) {
         counter: Number(stored.counter),
         transports: stored.transports || [],
       },
-      requireUserVerification: false,
+      requireUserVerification: true,
     });
 
     if (!verification.verified) {
