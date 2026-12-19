@@ -49,8 +49,8 @@ export async function POST(request) {
       })),
       authenticatorSelection: {
         authenticatorAttachment: 'platform',
-        residentKey: 'preferred',
-        userVerification: 'preferred',
+        residentKey: 'required',
+        userVerification: 'required',
       },
       timeout: 60000,
     });
