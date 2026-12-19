@@ -26,7 +26,7 @@ export function readPasskeyChallenge(token, flow, userId) {
     if (
       payload.purpose !== 'passkey-challenge' ||
       payload.flow !== flow ||
-      String(payload.userId) !== String(userId)
+      (userId != null && String(payload.userId) !== String(userId))
     ) return null;
     return payload.challenge;
   } catch {
